@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-latenot}
+      POSTGRES_USER: ${POSTGRES_USER:-latenot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-latenot} -d ${POSTGRES_DB:-latenot}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off graph build: docker compose --profile build run --rm otp-build
+  otp-build:
+    profiles: ["build"]
+    image: opentripplanner/opentripplanner:2.10.0
+    command: ["--build", "--save"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx5G"
+    volumes:
+      - ./otp/data:/var/opentripplanner
+
+  otp:
+    image: opentripplanner/opentripplanner:2.10.0
+    command: ["--load"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx3G"
+    ports:
+      - "${OTP_PORT:-8080}:8080"
+    volumes:
+      - ./otp/data:/var/opentripplanner:ro
+
+volumes:
+  pgdata:

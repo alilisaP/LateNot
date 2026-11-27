@@ -1,0 +1,344 @@
+{
+  "data": {
+    "planConnection": {
+      "edges": [
+        {
+          "node": {
+            "start": "2026-11-24T09:35:00+01:00",
+            "end": "2026-11-24T10:14:36+01:00",
+            "duration": 2376,
+            "walkTime": 1446,
+            "waitingTime": 210,
+            "numberOfTransfers": 0,
+            "legs": [
+              {
+                "mode": "WALK",
+                "transitLeg": false,
+                "duration": 674.0,
+                "distance": 677.42,
+                "headsign": null,
+                "start": {
+                  "scheduledTime": "2026-11-24T09:35:00+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T09:46:14+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Origin",
+                  "lat": 52.152,
+                  "lon": 21.034,
+                  "stop": null
+                },
+                "to": {
+                  "name": "Stokłosy",
+                  "lat": 52.1559657,
+                  "lon": 21.0348648,
+                  "stop": {
+                    "gtfsId": "1:3132M:P1"
+                  }
+                },
+                "route": null,
+                "trip": null
+              },
+              {
+                "mode": "SUBWAY",
+                "transitLeg": true,
+                "duration": 720.0,
+                "distance": 7622.0,
+                "headsign": "Młociny",
+                "start": {
+                  "scheduledTime": "2026-11-24T09:49:44+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T10:01:44+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Stokłosy",
+                  "lat": 52.1559657,
+                  "lon": 21.0348648,
+                  "stop": {
+                    "gtfsId": "1:3132M:P1"
+                  }
+                },
+                "to": {
+                  "name": "Politechnika",
+                  "lat": 52.2184207,
+                  "lon": 21.0153222,
+                  "stop": {
+                    "gtfsId": "1:7006M:P1"
+                  }
+                },
+                "route": {
+                  "gtfsId": "1:M1",
+                  "shortName": "M1"
+                },
+                "trip": {
+                  "gtfsId": "1:M1:PcM:MLO"
+                }
+              },
+              {
+                "mode": "WALK",
+                "transitLeg": false,
+                "duration": 772.0,
+                "distance": 802.95,
+                "headsign": null,
+                "start": {
+                  "scheduledTime": "2026-11-24T10:01:44+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T10:14:36+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Politechnika",
+                  "lat": 52.2184207,
+                  "lon": 21.0153222,
+                  "stop": {
+                    "gtfsId": "1:7006M:P1"
+                  }
+                },
+                "to": {
+                  "name": "Destination",
+                  "lat": 52.2226,
+                  "lon": 21.01,
+                  "stop": null
+                },
+                "route": null,
+                "trip": null
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "start": "2026-11-24T09:34:00+01:00",
+            "end": "2026-11-24T10:13:36+01:00",
+            "duration": 2376,
+            "walkTime": 1446,
+            "waitingTime": 210,
+            "numberOfTransfers": 0,
+            "legs": [
+              {
+                "mode": "WALK",
+                "transitLeg": false,
+                "duration": 674.0,
+                "distance": 677.42,
+                "headsign": null,
+                "start": {
+                  "scheduledTime": "2026-11-24T09:34:00+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T09:45:14+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Origin",
+                  "lat": 52.152,
+                  "lon": 21.034,
+                  "stop": null
+                },
+                "to": {
+                  "name": "Stokłosy",
+                  "lat": 52.1559657,
+                  "lon": 21.0348648,
+                  "stop": {
+                    "gtfsId": "1:3132M:P1"
+                  }
+                },
+                "route": null,
+                "trip": null
+              },
+              {
+                "mode": "SUBWAY",
+                "transitLeg": true,
+                "duration": 720.0,
+                "distance": 7622.0,
+                "headsign": "Młociny",
+                "start": {
+                  "scheduledTime": "2026-11-24T09:48:44+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T10:00:44+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Stokłosy",
+                  "lat": 52.1559657,
+                  "lon": 21.0348648,
+                  "stop": {
+                    "gtfsId": "1:3132M:P1"
+                  }
+                },
+                "to": {
+                  "name": "Politechnika",
+                  "lat": 52.2184207,
+                  "lon": 21.0153222,
+                  "stop": {
+                    "gtfsId": "1:7006M:P1"
+                  }
+                },
+                "route": {
+                  "gtfsId": "1:M1",
+                  "shortName": "M1"
+                },
+                "trip": {
+                  "gtfsId": "1:M1:PcM:MLO"
+                }
+              },
+              {
+                "mode": "WALK",
+                "transitLeg": false,
+                "duration": 772.0,
+                "distance": 802.95,
+                "headsign": null,
+                "start": {
+                  "scheduledTime": "2026-11-24T10:00:44+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T10:13:36+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Politechnika",
+                  "lat": 52.2184207,
+                  "lon": 21.0153222,
+                  "stop": {
+                    "gtfsId": "1:7006M:P1"
+                  }
+                },
+                "to": {
+                  "name": "Destination",
+                  "lat": 52.2226,
+                  "lon": 21.01,
+                  "stop": null
+                },
+                "route": null,
+                "trip": null
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "start": "2026-11-24T09:33:00+01:00",
+            "end": "2026-11-24T10:12:36+01:00",
+            "duration": 2376,
+            "walkTime": 1446,
+            "waitingTime": 210,
+            "numberOfTransfers": 0,
+            "legs": [
+              {
+                "mode": "WALK",
+                "transitLeg": false,
+                "duration": 674.0,
+                "distance": 677.42,
+                "headsign": null,
+                "start": {
+                  "scheduledTime": "2026-11-24T09:33:00+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T09:44:14+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Origin",
+                  "lat": 52.152,
+                  "lon": 21.034,
+                  "stop": null
+                },
+                "to": {
+                  "name": "Stokłosy",
+                  "lat": 52.1559657,
+                  "lon": 21.0348648,
+                  "stop": {
+                    "gtfsId": "1:3132M:P1"
+                  }
+                },
+                "route": null,
+                "trip": null
+              },
+              {
+                "mode": "SUBWAY",
+                "transitLeg": true,
+                "duration": 720.0,
+                "distance": 7622.0,
+                "headsign": "Młociny",
+                "start": {
+                  "scheduledTime": "2026-11-24T09:47:44+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T09:59:44+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Stokłosy",
+                  "lat": 52.1559657,
+                  "lon": 21.0348648,
+                  "stop": {
+                    "gtfsId": "1:3132M:P1"
+                  }
+                },
+                "to": {
+                  "name": "Politechnika",
+                  "lat": 52.2184207,
+                  "lon": 21.0153222,
+                  "stop": {
+                    "gtfsId": "1:7006M:P1"
+                  }
+                },
+                "route": {
+                  "gtfsId": "1:M1",
+                  "shortName": "M1"
+                },
+                "trip": {
+                  "gtfsId": "1:M1:PcM:MLO"
+                }
+              },
+              {
+                "mode": "WALK",
+                "transitLeg": false,
+                "duration": 772.0,
+                "distance": 802.95,
+                "headsign": null,
+                "start": {
+                  "scheduledTime": "2026-11-24T09:59:44+01:00",
+                  "estimated": null
+                },
+                "end": {
+                  "scheduledTime": "2026-11-24T10:12:36+01:00",
+                  "estimated": null
+                },
+                "from": {
+                  "name": "Politechnika",
+                  "lat": 52.2184207,
+                  "lon": 21.0153222,
+                  "stop": {
+                    "gtfsId": "1:7006M:P1"
+                  }
+                },
+                "to": {
+                  "name": "Destination",
+                  "lat": 52.2226,
+                  "lon": 21.01,
+                  "stop": null
+                },
+                "route": null,
+                "trip": null
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

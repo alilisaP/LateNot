@@ -1,0 +1,194 @@
+using System.Net;
+using System.Net.Http.Json;
+using LateNot.Planning.Domain;
+using LateNot.Planning.Features.PlanEvent;
+using LateNot.Schedule.Features;
+using LateNot.Schedule.Features.AddEvent;
+using LateNot.Schedule.Features.AddPlace;
+using LateNot.Schedule.Features.Settings;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NodaTime;
+using PlaceResponse = LateNot.Schedule.Features.PlaceResponse;
+
+namespace LateNot.Integration.Tests;
+
+public class PlanApiTests : IClassFixture<LateNotApiFactory>
+{
+    private static readonly DateTimeOffset EventStart = new(2026, 11, 24, 9, 15, 0, TimeSpan.Zero);
+    private readonly FakePlanner _planner = new();
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public PlanApiTests(LateNotApiFactory factory)
+    {
+        _factory = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IJourneyPlanner>();
+            s.AddSingleton<IJourneyPlanner>(_planner);
+        }));
+    }
+
+    private HttpClient ClientFor(Guid userId)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add(LateNotApiFactory.UserHeader, userId.ToString());
+        return client;
+    }
+
+    [Fact]
+    public async Task Plans_from_the_default_origin_and_returns_the_leave_time()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        var evt = await CreateEvent(client, uni.Id, arriveEarly: 10);
+        _planner.Result = [BusTrip(departs: Instant.FromUtc(2026, 11, 24, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan");
+
+        Assert.Equal(EventStart.AddMinutes(-10), plan!.ArriveBy);
+        Assert.Equal("Home", plan.Origin.Name);
+        Assert.Equal("Uni", plan.Destination.Name);
+        Assert.Equal(new DateTimeOffset(2026, 11, 24, 8, 15, 0, TimeSpan.Zero), plan.Leave!.LeaveAt); // 08:30 - 10 walk - 5 buffer
+        Assert.Equal(10, plan.Leave.WalkToStopMinutes);
+        Assert.Equal(5, plan.Leave.BufferMinutes);
+        Assert.Contains(plan.Leave.Legs, l => l.Mode == "Bus" && l.Route == "160");
+    }
+
+    [Fact]
+    public async Task Times_are_returned_in_the_events_time_zone()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 11, 24, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan?fromPlaceId={home.Id}");
+
+        Assert.Equal(TimeSpan.FromHours(1), plan!.EventStart.Offset);        // CET in November
+        Assert.Equal(TimeSpan.FromHours(1), plan.Leave!.LeaveAt.Offset);
+        Assert.Equal(new TimeSpan(9, 15, 0), plan.Leave.LeaveAt.TimeOfDay);   // 08:15Z is 09:15 in Warsaw
+    }
+
+    [Fact]
+    public async Task Explicit_from_place_overrides_the_default_origin()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var work = await CreatePlace(client, "Work", lat: 52.30);
+        var uni = await CreatePlace(client, "Uni");
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 11, 24, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan?fromPlaceId={work.Id}");
+
+        Assert.Equal("Work", plan!.Origin.Name);
+        Assert.Equal(52.30, _planner.LastRequest!.From.Latitude, 6);
+    }
+
+    [Fact]
+    public async Task Without_any_origin_returns_422()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var uni = await CreatePlace(client, "Uni");
+        var evt = await CreateEvent(client, uni.Id);
+
+        var response = await client.GetAsync($"/events/{evt.Id}/plan");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Unknown_event_returns_404()
+    {
+        var client = ClientFor(Guid.NewGuid());
+
+        var response = await client.GetAsync($"/events/{Guid.NewGuid()}/plan");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Another_users_event_returns_404()
+    {
+        var alice = ClientFor(Guid.NewGuid());
+        var bob = ClientFor(Guid.NewGuid());
+        var uni = await CreatePlace(alice, "Uni");
+        var evt = await CreateEvent(alice, uni.Id);
+
+        var response = await bob.GetAsync($"/events/{evt.Id}/plan");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Planner_failure_returns_502()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Failure = new JourneyPlanningException("otp down");
+
+        var response = await client.GetAsync($"/events/{evt.Id}/plan?fromPlaceId={home.Id}");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task No_itinerary_in_time_returns_a_plan_without_leave()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Result = [];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan?fromPlaceId={home.Id}");
+
+        Assert.Null(plan!.Leave);
+    }
+
+    private static Itinerary BusTrip(Instant departs) => new(
+        departs - Duration.FromMinutes(10), departs + Duration.FromMinutes(20), Duration.FromMinutes(10), Duration.Zero, 0,
+        [
+            new Leg(LegMode.Walk, departs - Duration.FromMinutes(10), departs, departs - Duration.FromMinutes(10),
+                new JourneyPlace("Home", default, null), new JourneyPlace("Stop", default, "s1"), null, null, null),
+            new Leg(LegMode.Bus, departs, departs + Duration.FromMinutes(20), departs,
+                new JourneyPlace("Stop", default, "s1"), new JourneyPlace("Uni", default, "s2"), "160", "t1", "Centrum"),
+        ]);
+
+    private static async Task<PlaceResponse> CreatePlace(HttpClient client, string name, double lat = 52.22)
+    {
+        var response = await client.PostAsJsonAsync("/places", new AddPlaceRequest(name, lat, 21.01, null));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<PlaceResponse>())!;
+    }
+
+    private static async Task<EventResponse> CreateEvent(HttpClient client, Guid placeId, int arriveEarly = 0)
+    {
+        var response = await client.PostAsJsonAsync("/events", new AddEventRequest(
+            "Lecture", placeId, EventStart, EventStart.AddMinutes(90), "Europe/Warsaw", arriveEarly));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<EventResponse>())!;
+    }
+
+    private sealed class FakePlanner : IJourneyPlanner
+    {
+        public IReadOnlyList<Itinerary> Result { get; set; } = [];
+        public Exception? Failure { get; set; }
+        public JourneyRequest? LastRequest { get; private set; }
+
+        public Task<IReadOnlyList<Itinerary>> PlanArriveByAsync(JourneyRequest request, CancellationToken ct = default)
+        {
+            LastRequest = request;
+            return Failure is null ? Task.FromResult(Result) : Task.FromException<IReadOnlyList<Itinerary>>(Failure);
+        }
+    }
+}

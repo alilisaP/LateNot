@@ -1,0 +1,95 @@
+using LateNot.Planning.Domain;
+using LateNot.Schedule.Contracts;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using NodaTime;
+
+namespace LateNot.Planning.Features.PlanEvent;
+
+public sealed record PlanResponse(
+    Guid EventId,
+    string EventTitle,
+    DateTimeOffset EventStart,
+    DateTimeOffset ArriveBy,
+    PlaceResponse Origin,
+    PlaceResponse Destination,
+    LeaveResponse? Leave);
+
+public sealed record PlaceResponse(Guid Id, string Name);
+
+/// <summary>Times carry the event's UTC offset (e.g. +01:00 in Warsaw in winter); minute values are rounded.</summary>
+public sealed record LeaveResponse(
+    DateTimeOffset LeaveAt,
+    DateTimeOffset FirstDeparture,
+    DateTimeOffset ArrivesAt,
+    int WalkToStopMinutes,
+    int BufferMinutes,
+    int SlackMinutes,
+    int Transfers,
+    IReadOnlyList<LegResponse> Legs);
+
+public sealed record LegResponse(
+    string Mode,
+    DateTimeOffset Start,
+    DateTimeOffset End,
+    string From,
+    string To,
+    string? Route,
+    string? Headsign);
+
+internal static class PlanEventEndpoint
+{
+    public static void Map(IEndpointRouteBuilder app) => app.MapGet("/events/{id:guid}/plan", Handle);
+
+    private static async Task<IResult> Handle(
+        Guid id, Guid? fromPlaceId, EventPlanner planner, CancellationToken ct)
+    {
+        PlanOutcome outcome;
+        try
+        {
+            outcome = await planner.PlanAsync(id, fromPlaceId, ct);
+        }
+        catch (JourneyPlanningException)
+        {
+            return Results.Problem(title: "Journey planner unavailable.", statusCode: StatusCodes.Status502BadGateway);
+        }
+
+        return outcome switch
+        {
+            PlanOutcome.EventNotFound => Results.Problem(title: "Event not found.", statusCode: StatusCodes.Status404NotFound),
+            PlanOutcome.OriginNotFound => Results.Problem(title: "Origin place not found.", statusCode: StatusCodes.Status404NotFound),
+            PlanOutcome.NoOrigin => Results.Problem(
+                title: "No origin to start from.",
+                detail: "Pass fromPlaceId, or set a default origin with PUT /settings.",
+                statusCode: StatusCodes.Status422UnprocessableEntity),
+            PlanOutcome.Planned planned => Results.Ok(ToResponse(planned)),
+            _ => throw new InvalidOperationException($"Unhandled outcome {outcome.GetType().Name}."),
+        };
+    }
+
+    private static PlanResponse ToResponse(PlanOutcome.Planned p)
+    {
+        // The id was validated when the event was saved; fall back to UTC rather than failing the request.
+        var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(p.Event.TimeZoneId) ?? DateTimeZone.Utc;
+        return new PlanResponse(
+            p.Event.Id, p.Event.Title, Local(p.Event.StartUtc, zone), Local(p.ArriveBy, zone),
+            new PlaceResponse(p.Origin.Id, p.Origin.Name),
+            new PlaceResponse(p.Event.Place.Id, p.Event.Place.Name),
+            p.Leave is null ? null : ToResponse(p.Leave, zone));
+    }
+
+    private static LeaveResponse ToResponse(LeavePlan l, DateTimeZone zone) => new(
+        Local(l.LeaveAt, zone),
+        Local(l.FirstDeparture, zone),
+        Local(l.Itinerary.End, zone),
+        Minutes(l.WalkToStop), Minutes(l.Buffer), Minutes(l.Slack),
+        l.Itinerary.Transfers,
+        l.Itinerary.Legs.Select(leg => new LegResponse(
+            leg.Mode.ToString(), Local(leg.Start, zone), Local(leg.End, zone),
+            leg.From.Name, leg.To.Name, leg.RouteShortName, leg.Headsign)).ToList());
+
+    private static DateTimeOffset Local(Instant instant, DateTimeZone zone) => instant.InZone(zone).ToDateTimeOffset();
+
+    private static int Minutes(Duration d) => (int)Math.Round(d.TotalMinutes);
+}

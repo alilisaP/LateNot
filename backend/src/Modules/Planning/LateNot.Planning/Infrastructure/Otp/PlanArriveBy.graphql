@@ -1,0 +1,32 @@
+query PlanArriveBy($originLat: CoordinateValue!, $originLon: CoordinateValue!, $destLat: CoordinateValue!, $destLon: CoordinateValue!, $latestArrival: OffsetDateTime!, $first: Int!) {
+  planConnection(
+    origin: { location: { coordinate: { latitude: $originLat, longitude: $originLon } } }
+    destination: { location: { coordinate: { latitude: $destLat, longitude: $destLon } } }
+    dateTime: { latestArrival: $latestArrival }
+    first: $first
+  ) {
+    edges {
+      node {
+        start
+        end
+        duration
+        walkTime
+        waitingTime
+        numberOfTransfers
+        legs {
+          mode
+          transitLeg
+          duration
+          distance
+          headsign
+          start { scheduledTime estimated { time delay } }
+          end { scheduledTime estimated { time delay } }
+          from { name lat lon stop { gtfsId } }
+          to { name lat lon stop { gtfsId } }
+          route { gtfsId shortName }
+          trip { gtfsId }
+        }
+      }
+    }
+  }
+}

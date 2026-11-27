@@ -1,0 +1,11 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+/.idea
+# local secrets
+.env
+
+# OpenTripPlanner input data and built graph
+/otp/data/

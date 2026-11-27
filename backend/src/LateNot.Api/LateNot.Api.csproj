@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\Schedule\LateNot.Schedule\LateNot.Schedule.csproj" />
+    <ProjectReference Include="..\Modules\Planning\LateNot.Planning\LateNot.Planning.csproj" />
+    <ProjectReference Include="..\Modules\Live\LateNot.Live\LateNot.Live.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\LateNot.Notifications\LateNot.Notifications.csproj" />
+    <ProjectReference Include="..\Modules\Map\LateNot.Map\LateNot.Map.csproj" />
+    <ProjectReference Include="..\LateNot.SharedKernel\LateNot.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <UserSecretsId>a032d8e8-fcd9-4fc9-bd51-ceac08461dab</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

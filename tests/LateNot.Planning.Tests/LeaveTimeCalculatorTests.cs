@@ -1,0 +1,168 @@
+using LateNot.Planning.Domain;
+using NodaTime;
+
+namespace LateNot.Planning.Tests;
+
+public class LeaveTimeCalculatorTests
+{
+    private static readonly Instant ArriveBy = Instant.FromUtc(2026, 11, 24, 9, 15);
+    private static readonly GeoPoint Anywhere = new(52.2, 21.0);
+    private static readonly JourneyPlace Place = new("X", Anywhere, null);
+
+    private static Instant At(int hour, int minute) => Instant.FromUtc(2026, 11, 24, hour, minute);
+
+    private static Leg Walk(Instant start, int minutes) =>
+        new(LegMode.Walk, start, start + Duration.FromMinutes(minutes), start, Place, Place, null, null, null);
+
+    private static Leg Ride(Instant start, int minutes, Duration? delay = null) =>
+        new(LegMode.Bus, start + (delay ?? Duration.Zero), start + (delay ?? Duration.Zero) + Duration.FromMinutes(minutes),
+            start, Place, Place, "160", "trip", null);
+
+    private static Itinerary Trip(int transfers, int walkMinutes, params Leg[] legs) =>
+        new(legs[0].Start, legs[^1].End, Duration.FromMinutes(walkMinutes), Duration.Zero, transfers, legs);
+
+    /// <summary>Walk 10 min, bus departs 08:30 for 30 min (arrives 09:00), walk 5 min to 09:05.</summary>
+    private static Itinerary Standard() =>
+        Trip(0, 15, Walk(At(8, 20), 10), Ride(At(8, 30), 30), Walk(At(9, 0), 5));
+
+    [Fact]
+    public void Leave_time_is_first_departure_minus_walk_minus_buffer()
+    {
+        var plan = LeaveTimeCalculator.Calculate(Standard(), Duration.FromMinutes(5), ArriveBy);
+
+        Assert.Equal(At(8, 15), plan.LeaveAt);
+        Assert.Equal(At(8, 30), plan.FirstDeparture);
+        Assert.Equal(Duration.FromMinutes(10), plan.WalkToStop);
+        Assert.Equal(Duration.FromMinutes(10), plan.Slack); // arrives 09:05, deadline 09:15
+    }
+
+    [Fact]
+    public void Zero_buffer_leaves_exactly_when_the_walk_must_start()
+    {
+        var plan = LeaveTimeCalculator.Calculate(Standard(), Duration.Zero, ArriveBy);
+
+        Assert.Equal(At(8, 20), plan.LeaveAt);
+    }
+
+    [Fact]
+    public void Walk_to_stop_is_based_on_the_first_transit_departure_not_the_itinerary_start()
+    {
+        // OTP may start the itinerary early and pad with waiting: itinerary starts 08:00 but the walk only takes 10 min.
+        var legs = new[] { Walk(At(8, 20), 10), Ride(At(8, 30), 30) };
+        var itinerary = new Itinerary(At(8, 0), At(9, 0), Duration.FromMinutes(10), Duration.FromMinutes(20), 0, legs);
+
+        var plan = LeaveTimeCalculator.Calculate(itinerary, Duration.Zero, ArriveBy);
+
+        Assert.Equal(At(8, 20), plan.LeaveAt);
+    }
+
+    [Fact]
+    public void Only_walking_before_the_first_transit_leg_counts()
+    {
+        // Trailing walk (5 min) and the second bus must not affect the leave time.
+        var itinerary = Trip(1, 17,
+            Walk(At(8, 25), 5), Ride(At(8, 30), 10), Walk(At(8, 40), 2), Ride(At(8, 45), 15), Walk(At(9, 0), 5));
+
+        var plan = LeaveTimeCalculator.Calculate(itinerary, Duration.Zero, ArriveBy);
+
+        Assert.Equal(At(8, 25), plan.LeaveAt);
+        Assert.Equal(Duration.FromMinutes(5), plan.WalkToStop);
+    }
+
+    [Fact]
+    public void Itinerary_without_a_leading_walk_leg_has_no_walk_to_stop()
+    {
+        var itinerary = Trip(0, 0, Ride(At(8, 30), 30));
+
+        var plan = LeaveTimeCalculator.Calculate(itinerary, Duration.FromMinutes(3), ArriveBy);
+
+        Assert.Equal(At(8, 27), plan.LeaveAt);
+        Assert.Equal(Duration.Zero, plan.WalkToStop);
+    }
+
+    [Fact]
+    public void Walk_only_itinerary_leaves_at_its_start_minus_buffer()
+    {
+        var itinerary = Trip(0, 25, Walk(At(8, 45), 25));
+
+        var plan = LeaveTimeCalculator.Calculate(itinerary, Duration.FromMinutes(5), ArriveBy);
+
+        Assert.Equal(At(8, 40), plan.LeaveAt);
+        Assert.Equal(At(8, 45), plan.FirstDeparture);
+        Assert.Equal(Duration.Zero, plan.WalkToStop);
+    }
+
+    [Fact]
+    public void Real_time_delay_on_the_first_vehicle_moves_the_leave_time_later()
+    {
+        var onTime = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+        var delayed = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30, delay: Duration.FromMinutes(8)));
+
+        var plan = LeaveTimeCalculator.Calculate(delayed, Duration.Zero, ArriveBy);
+
+        Assert.Equal(LeaveTimeCalculator.Calculate(onTime, Duration.Zero, ArriveBy).LeaveAt + Duration.FromMinutes(8), plan.LeaveAt);
+        Assert.Equal(At(8, 28), plan.LeaveAt);
+    }
+
+    [Fact]
+    public void Negative_buffer_is_rejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            LeaveTimeCalculator.Calculate(Standard(), Duration.FromMinutes(-1), ArriveBy));
+    }
+
+    [Fact]
+    public void Choose_prefers_the_latest_leave_time()
+    {
+        var early = Trip(0, 10, Walk(At(8, 0), 10), Ride(At(8, 10), 30));
+        var late = Trip(2, 10, Walk(At(8, 30), 10), Ride(At(8, 40), 30));
+
+        var chosen = LeaveTimeCalculator.Choose([early, late], Duration.Zero, ArriveBy);
+
+        Assert.Same(late, chosen!.Itinerary);
+    }
+
+    [Fact]
+    public void Choose_breaks_ties_by_fewer_transfers_then_less_walking()
+    {
+        var twoTransfers = Trip(2, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+        var oneTransferMoreWalking = Trip(1, 20, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+        var oneTransferLessWalking = Trip(1, 12, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+
+        var chosen = LeaveTimeCalculator.Choose(
+            [twoTransfers, oneTransferMoreWalking, oneTransferLessWalking], Duration.Zero, ArriveBy);
+
+        Assert.Same(oneTransferLessWalking, chosen!.Itinerary);
+    }
+
+    [Fact]
+    public void Choose_ignores_itineraries_that_arrive_after_the_deadline()
+    {
+        var tooLate = Trip(0, 10, Walk(At(8, 50), 10), Ride(At(9, 0), 30)); // arrives 09:30
+        var fine = Standard();
+
+        var chosen = LeaveTimeCalculator.Choose([tooLate, fine], Duration.Zero, ArriveBy);
+
+        Assert.Same(fine, chosen!.Itinerary);
+    }
+
+    [Fact]
+    public void Choose_returns_null_when_nothing_arrives_in_time()
+    {
+        var tooLate = Trip(0, 10, Walk(At(8, 50), 10), Ride(At(9, 0), 30));
+
+        Assert.Null(LeaveTimeCalculator.Choose([tooLate], Duration.Zero, ArriveBy));
+        Assert.Null(LeaveTimeCalculator.Choose([], Duration.Zero, ArriveBy));
+    }
+
+    [Fact]
+    public void Choose_accepts_an_itinerary_arriving_exactly_at_the_deadline()
+    {
+        var exact = Trip(0, 10, Walk(At(8, 35), 10), Ride(At(8, 45), 30)); // arrives 09:15
+
+        var chosen = LeaveTimeCalculator.Choose([exact], Duration.Zero, ArriveBy);
+
+        Assert.NotNull(chosen);
+        Assert.Equal(Duration.Zero, chosen.Slack);
+    }
+}

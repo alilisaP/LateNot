@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\LateNot.SharedKernel\LateNot.SharedKernel.csproj" />
+    <ProjectReference Include="..\LateNot.Planning.Contracts\LateNot.Planning.Contracts.csproj" />
+    <ProjectReference Include="..\..\Schedule\LateNot.Schedule.Contracts\LateNot.Schedule.Contracts.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+    <PackageReference Include="NodaTime" Version="3.3.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Infrastructure\Otp\PlanArriveBy.graphql" LogicalName="PlanArriveBy.graphql" />
+    <InternalsVisibleTo Include="LateNot.Planning.Tests" />
+  </ItemGroup>
+
+</Project>
