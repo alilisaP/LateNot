@@ -60,6 +60,23 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
     }
 
     [Fact]
+    public async Task Walking_legs_use_the_users_place_names_not_otps_generic_labels()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 11, 24, 8, 30), firstFrom: "Origin", lastTo: "Destination")];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan?fromPlaceId={home.Id}");
+
+        var legs = plan!.Leave!.Legs;
+        Assert.Equal("Home", legs[0].From);
+        Assert.Equal("Uni", legs[^1].To);
+        Assert.Equal("Stop", legs[0].To);   // real stops keep their own names
+    }
+
+    [Fact]
     public async Task Times_are_returned_in_the_events_time_zone()
     {
         var client = ClientFor(Guid.NewGuid());
@@ -155,13 +172,15 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
         Assert.Null(plan!.Leave);
     }
 
-    private static Itinerary BusTrip(Instant departs) => new(
-        departs - Duration.FromMinutes(10), departs + Duration.FromMinutes(20), Duration.FromMinutes(10), Duration.Zero, 0,
+    private static Itinerary BusTrip(Instant departs, string firstFrom = "Home", string lastTo = "Uni") => new(
+        departs - Duration.FromMinutes(10), departs + Duration.FromMinutes(25), Duration.FromMinutes(15), Duration.Zero, 0,
         [
             new Leg(LegMode.Walk, departs - Duration.FromMinutes(10), departs, departs - Duration.FromMinutes(10),
-                new JourneyPlace("Home", default, null), new JourneyPlace("Stop", default, "s1"), null, null, null),
+                new JourneyPlace(firstFrom, default, null), new JourneyPlace("Stop", default, "s1"), null, null, null),
             new Leg(LegMode.Bus, departs, departs + Duration.FromMinutes(20), departs,
-                new JourneyPlace("Stop", default, "s1"), new JourneyPlace("Uni", default, "s2"), "160", "t1", "Centrum"),
+                new JourneyPlace("Stop", default, "s1"), new JourneyPlace("Last stop", default, "s2"), "160", "t1", "Centrum"),
+            new Leg(LegMode.Walk, departs + Duration.FromMinutes(20), departs + Duration.FromMinutes(25), departs + Duration.FromMinutes(20),
+                new JourneyPlace("Last stop", default, "s2"), new JourneyPlace(lastTo, default, null), null, null, null),
         ]);
 
     private static async Task<PlaceResponse> CreatePlace(HttpClient client, string name, double lat = 52.22)

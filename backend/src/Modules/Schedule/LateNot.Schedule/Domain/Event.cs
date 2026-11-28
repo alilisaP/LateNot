@@ -26,7 +26,7 @@ public class Event : IOwnedByUser
     public Instant StartUtc { get; private set; }
     public Instant EndUtc { get; private set; }
 
-    /// <summary>IANA zone the event was entered in (e.g. Europe/Warsaw); needed for DST-correct recurrence later.</summary>
+    //IANA zone the event was entered in
     public string TimeZoneId { get; private set; } = null!;
 
     public int ArriveEarlyMinutes { get; private set; }

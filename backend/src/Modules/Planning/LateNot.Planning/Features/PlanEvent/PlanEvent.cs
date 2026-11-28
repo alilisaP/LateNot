@@ -18,7 +18,6 @@ public sealed record PlanResponse(
 
 public sealed record PlaceResponse(Guid Id, string Name);
 
-/// <summary>Times carry the event's UTC offset (e.g. +01:00 in Warsaw in winter); minute values are rounded.</summary>
 public sealed record LeaveResponse(
     DateTimeOffset LeaveAt,
     DateTimeOffset FirstDeparture,
@@ -70,24 +69,25 @@ internal static class PlanEventEndpoint
 
     private static PlanResponse ToResponse(PlanOutcome.Planned p)
     {
-        // The id was validated when the event was saved; fall back to UTC rather than failing the request.
         var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(p.Event.TimeZoneId) ?? DateTimeZone.Utc;
         return new PlanResponse(
             p.Event.Id, p.Event.Title, Local(p.Event.StartUtc, zone), Local(p.ArriveBy, zone),
             new PlaceResponse(p.Origin.Id, p.Origin.Name),
             new PlaceResponse(p.Event.Place.Id, p.Event.Place.Name),
-            p.Leave is null ? null : ToResponse(p.Leave, zone));
+            p.Leave is null ? null : ToResponse(p.Leave, zone, p.Origin.Name, p.Event.Place.Name));
     }
 
-    private static LeaveResponse ToResponse(LeavePlan l, DateTimeZone zone) => new(
+    private static LeaveResponse ToResponse(LeavePlan l, DateTimeZone zone, string originName, string destinationName) => new(
         Local(l.LeaveAt, zone),
         Local(l.FirstDeparture, zone),
         Local(l.Itinerary.End, zone),
         Minutes(l.WalkToStop), Minutes(l.Buffer), Minutes(l.Slack),
         l.Itinerary.Transfers,
-        l.Itinerary.Legs.Select(leg => new LegResponse(
+        l.Itinerary.Legs.Select((leg, i) => new LegResponse(
             leg.Mode.ToString(), Local(leg.Start, zone), Local(leg.End, zone),
-            leg.From.Name, leg.To.Name, leg.RouteShortName, leg.Headsign)).ToList());
+            i == 0 && leg.From.StopId is null ? originName : leg.From.Name,
+            i == l.Itinerary.Legs.Count - 1 && leg.To.StopId is null ? destinationName : leg.To.Name,
+            leg.RouteShortName, leg.Headsign)).ToList());
 
     private static DateTimeOffset Local(Instant instant, DateTimeZone zone) => instant.InZone(zone).ToDateTimeOffset();
 

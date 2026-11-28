@@ -27,7 +27,7 @@ internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner pla
 
         var settings = await schedule.GetSettingsAsync(ct);
 
-        // Explicit origin wins; otherwise fall back to the user's default (usually home).
+        // Explicit origin wins; otherwise fall back to the user's default.
         var originId = fromPlaceId ?? settings.DefaultOriginPlaceId;
         if (originId is null) return new PlanOutcome.NoOrigin();
 

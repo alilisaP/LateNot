@@ -4,6 +4,6 @@ public sealed class OtpOptions
 {
     public const string SectionName = "Otp";
 
-    /// <summary>Base address of the OpenTripPlanner server (must end with a slash).</summary>
+    /// <summary>Base address of the OpenTripPlanner server.</summary>
     public string BaseUrl { get; set; } = "http://localhost:8080/";
 }
