@@ -165,4 +165,70 @@ public class LeaveTimeCalculatorTests
         Assert.NotNull(chosen);
         Assert.Equal(Duration.Zero, chosen.Slack);
     }
+
+    // --- ranking within the tolerance window ---
+
+    [Fact]
+    public void A_direct_trip_beats_a_trip_with_transfers_that_leaves_only_a_little_later()
+    {
+        var direct = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));        // leaves 08:20, arrives 09:00
+        var withTransfer = Trip(1, 10, Walk(At(8, 24), 10), Ride(At(8, 34), 30));  // leaves 08:24 (4 min later), arrives 09:04
+
+        var chosen = LeaveTimeCalculator.Choose([withTransfer, direct], Duration.Zero, ArriveBy);
+
+        Assert.Same(direct, chosen!.Itinerary);
+    }
+
+    [Fact]
+    public void A_trip_that_leaves_far_later_wins_even_with_a_transfer()
+    {
+        var direct = Trip(0, 10, Walk(At(8, 0), 10), Ride(At(8, 10), 30));         // leaves 08:00
+        var withTransfer = Trip(1, 10, Walk(At(8, 30), 10), Ride(At(8, 40), 30));  // leaves 08:30, 30 min later
+
+        var chosen = LeaveTimeCalculator.Choose([direct, withTransfer], Duration.Zero, ArriveBy);
+
+        Assert.Same(withTransfer, chosen!.Itinerary);
+    }
+
+    [Fact]
+    public void Among_equally_simple_trips_in_the_window_the_one_with_more_slack_wins()
+    {
+        var tight = Trip(0, 10, Walk(At(8, 33), 10), Ride(At(8, 43), 30));   // leaves 08:33, arrives 09:13 (2 min slack)
+        var safer = Trip(0, 10, Walk(At(8, 30), 10), Ride(At(8, 40), 30));   // leaves 08:30, arrives 09:10 (5 min slack)
+
+        var chosen = LeaveTimeCalculator.Choose([tight, safer], Duration.Zero, ArriveBy);
+
+        Assert.Same(safer, chosen!.Itinerary);
+    }
+
+    [Fact]
+    public void Rank_lists_the_recommendation_first_then_the_rest_by_latest_leave_time()
+    {
+        var best = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+        var later = Trip(2, 10, Walk(At(8, 22), 10), Ride(At(8, 32), 30));   // within window, but 2 transfers
+        var earlier = Trip(0, 10, Walk(At(7, 50), 10), Ride(At(8, 0), 30));
+
+        var ranked = LeaveTimeCalculator.Rank([earlier, later, best], Duration.Zero, ArriveBy);
+
+        Assert.Equal([best, later, earlier], ranked.Select(p => p.Itinerary));
+    }
+
+    [Fact]
+    public void Rank_is_empty_when_nothing_arrives_in_time()
+    {
+        var tooLate = Trip(0, 10, Walk(At(8, 50), 10), Ride(At(9, 0), 30));
+
+        Assert.Empty(LeaveTimeCalculator.Rank([tooLate], Duration.Zero, ArriveBy));
+    }
+
+    [Fact]
+    public void A_zero_tolerance_goes_back_to_strictly_the_latest_leave_time()
+    {
+        var direct = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+        var withTransfer = Trip(1, 10, Walk(At(8, 24), 10), Ride(At(8, 34), 30));
+
+        var chosen = LeaveTimeCalculator.Choose([direct, withTransfer], Duration.Zero, ArriveBy, tolerance: Duration.Zero);
+
+        Assert.Same(withTransfer, chosen!.Itinerary);
+    }
 }

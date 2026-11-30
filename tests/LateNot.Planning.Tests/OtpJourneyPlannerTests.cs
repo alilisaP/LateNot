@@ -4,6 +4,7 @@ using LateNot.Planning.Domain;
 using LateNot.Planning.Infrastructure.Otp;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
+using NodaTime.Text;
 
 namespace LateNot.Planning.Tests;
 
@@ -138,5 +139,32 @@ public class OtpJourneyPlannerTests
         var (planner, _) = Create("{}");
 
         await Assert.ThrowsAsync<JourneyPlanningException>(() => planner.PlanArriveByAsync(Request));
+    }
+
+    [Fact]
+    public async Task Depart_after_sends_the_earliest_departure_query_and_maps_the_same_response_shape()
+    {
+        var (planner, handler) = Create(Fixture("arrive-by-ursynow-pjatk.json"));
+        var earliest = Instant.FromUtc(2026, 11, 24, 8, 40);
+
+        var itineraries = await planner.PlanDepartAfterAsync(new DepartAfterRequest(Request.From, Request.To, earliest, MaxItineraries: 4));
+
+        Assert.Equal(3, itineraries.Count);
+        using var doc = JsonDocument.Parse(handler.LastRequestBody!);
+        var root = doc.RootElement;
+        Assert.Contains("earliestDeparture", root.GetProperty("query").GetString());
+        Assert.DoesNotContain("latestArrival", root.GetProperty("query").GetString());
+        var variables = root.GetProperty("variables");
+        Assert.Equal(4, variables.GetProperty("first").GetInt32());
+        Assert.Equal(earliest, InstantPattern.ExtendedIso.Parse(variables.GetProperty("earliestDeparture").GetString()!).Value);
+    }
+
+    [Fact]
+    public async Task Depart_after_reports_planner_errors_as_planning_exceptions()
+    {
+        var (planner, _) = Create("{}", HttpStatusCode.InternalServerError);
+
+        await Assert.ThrowsAsync<JourneyPlanningException>(() =>
+            planner.PlanDepartAfterAsync(new DepartAfterRequest(Request.From, Request.To, Request.ArriveBy)));
     }
 }

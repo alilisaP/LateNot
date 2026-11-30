@@ -28,6 +28,7 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     await app.Services.MigrateScheduleAsync();
+    await app.Services.MigrateNotificationsAsync();
 }
 
 app.MapHealthChecks("/health");

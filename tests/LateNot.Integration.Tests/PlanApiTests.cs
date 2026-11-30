@@ -204,6 +204,9 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
         public Exception? Failure { get; set; }
         public JourneyRequest? LastRequest { get; private set; }
 
+        public Task<IReadOnlyList<Itinerary>> PlanDepartAfterAsync(DepartAfterRequest request, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<Itinerary>>([]);
+
         public Task<IReadOnlyList<Itinerary>> PlanArriveByAsync(JourneyRequest request, CancellationToken ct = default)
         {
             LastRequest = request;

@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\LateNot.SharedKernel\LateNot.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Planning\LateNot.Planning.Contracts\LateNot.Planning.Contracts.csproj" />
+    <ProjectReference Include="..\..\Schedule\LateNot.Schedule.Contracts\LateNot.Schedule.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -9,6 +11,18 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NodaTime" Version="3.3.7" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" Version="10.0.4" />
+    <PackageReference Include="Telegram.Bot" Version="22.10.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LateNot.Notifications.Tests" />
+    <InternalsVisibleTo Include="LateNot.Integration.Tests" />
   </ItemGroup>
 
 </Project>

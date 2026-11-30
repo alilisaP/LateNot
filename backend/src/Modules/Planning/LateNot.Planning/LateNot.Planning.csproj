@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Infrastructure\Otp\PlanArriveBy.graphql" LogicalName="PlanArriveBy.graphql" />
+    <EmbeddedResource Include="Infrastructure\Otp\PlanDepartAfter.graphql" LogicalName="PlanDepartAfter.graphql" />
     <InternalsVisibleTo Include="LateNot.Planning.Tests" />
   </ItemGroup>
 

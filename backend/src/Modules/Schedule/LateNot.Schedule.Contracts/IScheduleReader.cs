@@ -8,6 +8,9 @@ public interface IScheduleReader
     /// <summary>The event with its place, or null if it doesn't exist (or belongs to someone else).</summary>
     Task<EventForPlanning?> GetEventAsync(Guid eventId, CancellationToken ct = default);
 
+    /// <summary>Events starting in [from, to), earliest first, each with its place.</summary>
+    Task<IReadOnlyList<EventForPlanning>> GetEventsStartingBetweenAsync(Instant from, Instant to, CancellationToken ct = default);
+
     /// <summary>The place, or null if it doesn't exist (or belongs to someone else).</summary>
     Task<PlaceInfo?> GetPlaceAsync(Guid placeId, CancellationToken ct = default);
 

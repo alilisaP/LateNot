@@ -1,4 +1,6 @@
+using LateNot.Planning.Contracts;
 using LateNot.Planning.Domain;
+using LateNot.Planning.Features;
 using LateNot.Planning.Features.PlanEvent;
 using LateNot.Planning.Infrastructure.Otp;
 using Microsoft.AspNetCore.Routing;
@@ -17,6 +19,7 @@ public static class PlanningModule
                 client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<OtpOptions>>().Value.BaseUrl))
             .AddStandardResilienceHandler();
         services.AddScoped<EventPlanner>();
+        services.AddScoped<ILeavePlanProvider, LeavePlanProvider>();
         return services;
     }
 

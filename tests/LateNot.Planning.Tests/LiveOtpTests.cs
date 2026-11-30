@@ -34,4 +34,18 @@ public class LiveOtpTests
         Assert.All(itineraries, i => Assert.True(i.End <= arriveBy, $"{i.End} is after {arriveBy}"));
         Assert.Contains(itineraries, i => i.Legs.Any(l => l.IsTransit && l.TripId is not null));
     }
+
+    [LiveOtpFact]
+    public async Task Real_otp_depart_after_returns_trips_that_leave_no_earlier_than_asked()
+    {
+        var http = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("OTP_URL")!) };
+        var planner = new OtpJourneyPlanner(http, NullLogger<OtpJourneyPlanner>.Instance);
+        var earliest = SystemClock.Instance.GetCurrentInstant() + Duration.FromHours(1);
+
+        var itineraries = await planner.PlanDepartAfterAsync(new DepartAfterRequest(
+            new GeoPoint(52.2503, 20.9779), new GeoPoint(52.2348, 20.9994), earliest));
+
+        Assert.NotEmpty(itineraries);
+        Assert.All(itineraries, i => Assert.True(i.Start >= earliest - Duration.FromMinutes(1), $"{i.Start} is before {earliest}"));
+    }
 }

@@ -116,6 +116,76 @@ public class EventPlannerTests
         Assert.IsType<PlanOutcome.EventNotFound>(outcome);
     }
 
+    // --- fallback ("if you miss it") ---
+
+    [Fact]
+    public async Task Fallback_is_the_first_trip_whose_first_vehicle_leaves_after_the_planned_one()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 30)));            // catches the bus at 08:30
+        var sooner = BusTrip(At(8, 30));                                      // same bus: not a fallback
+        var next = BusTrip(At(8, 41));
+        var afterThat = BusTrip(At(8, 52));
+        journeys.Later.AddRange([afterThat, sooner, next]);                   // deliberately unordered
+        var planner = Planner(schedule, journeys);
+        var planned = Assert.IsType<PlanOutcome.Planned>(await planner.PlanAsync(Meeting.Id, null));
+
+        var fallback = await planner.FindFallbackAsync(planned);
+
+        Assert.Same(next, fallback);
+    }
+
+    [Fact]
+    public async Task Fallback_search_starts_a_minute_after_the_planned_walk_would_have_started()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 30)));            // walk 10 min, so the walk starts 08:20
+        var planner = Planner(schedule, journeys);
+        var planned = Assert.IsType<PlanOutcome.Planned>(await planner.PlanAsync(Meeting.Id, null));
+
+        await planner.FindFallbackAsync(planned);
+
+        Assert.Equal(At(8, 21), journeys.LastDepartAfterRequest!.EarliestDeparture);
+    }
+
+    [Fact]
+    public async Task Fallback_is_null_when_no_later_vehicle_exists()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 30)));
+        journeys.Later.Add(BusTrip(At(8, 30)));
+        var planner = Planner(schedule, journeys);
+        var planned = Assert.IsType<PlanOutcome.Planned>(await planner.PlanAsync(Meeting.Id, null));
+
+        Assert.Null(await planner.FindFallbackAsync(planned));
+    }
+
+    [Fact]
+    public async Task Fallback_failure_does_not_fail_the_plan()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 30))) { DepartAfterFails = true };
+        var planner = Planner(schedule, journeys);
+        var planned = Assert.IsType<PlanOutcome.Planned>(await planner.PlanAsync(Meeting.Id, null));
+
+        Assert.Null(await planner.FindFallbackAsync(planned));
+        Assert.NotNull(planned.Leave);
+    }
+
+    [Fact]
+    public async Task Planned_exposes_every_option_with_the_recommendation_first()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
+        var early = BusTrip(At(8, 10));
+        var late = BusTrip(At(8, 30));
+        var planner = Planner(schedule, new FakeJourneyPlanner(early, late));
+
+        var planned = Assert.IsType<PlanOutcome.Planned>(await planner.PlanAsync(Meeting.Id, null));
+
+        Assert.Equal([late, early], planned.Options.Select(o => o.Itinerary));
+        Assert.Same(late, planned.Leave!.Itinerary);
+    }
+
     private sealed class FakeSchedule(EventForPlanning evt, PlanningSettings settings, params PlaceInfo[] places) : IScheduleReader
     {
         public Task<EventForPlanning?> GetEventAsync(Guid eventId, CancellationToken ct = default)
@@ -125,11 +195,25 @@ public class EventPlannerTests
             => Task.FromResult(places.FirstOrDefault(p => p.Id == placeId));
 
         public Task<PlanningSettings> GetSettingsAsync(CancellationToken ct = default) => Task.FromResult(settings);
+
+        public Task<IReadOnlyList<EventForPlanning>> GetEventsStartingBetweenAsync(Instant from, Instant to, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<EventForPlanning>>([evt]);
     }
 
     private sealed class FakeJourneyPlanner(params Itinerary[] itineraries) : IJourneyPlanner
     {
         public JourneyRequest? LastRequest { get; private set; }
+        public DepartAfterRequest? LastDepartAfterRequest { get; private set; }
+        public List<Itinerary> Later { get; } = [];
+        public bool DepartAfterFails { get; set; }
+
+        public Task<IReadOnlyList<Itinerary>> PlanDepartAfterAsync(DepartAfterRequest request, CancellationToken ct = default)
+        {
+            LastDepartAfterRequest = request;
+            return DepartAfterFails
+                ? throw new JourneyPlanningException("otp down")
+                : Task.FromResult<IReadOnlyList<Itinerary>>(Later);
+        }
 
         public Task<IReadOnlyList<Itinerary>> PlanArriveByAsync(JourneyRequest request, CancellationToken ct = default)
         {

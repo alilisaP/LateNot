@@ -11,29 +11,46 @@ namespace LateNot.Planning.Infrastructure.Otp;
 internal sealed class OtpJourneyPlanner(HttpClient http, ILogger<OtpJourneyPlanner> logger) : IJourneyPlanner
 {
     private const string Endpoint = "otp/gtfs/v1";
-    private static readonly string Query = LoadQuery();
+    private static readonly string ArriveByQuery = LoadQuery("PlanArriveBy.graphql");
+    private static readonly string DepartAfterQuery = LoadQuery("PlanDepartAfter.graphql");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyList<Itinerary>> PlanArriveByAsync(JourneyRequest request, CancellationToken ct = default)
     {
-        var body = new
+        var itineraries = await ExecuteAsync(ArriveByQuery, new
         {
-            query = Query,
-            variables = new
-            {
-                originLat = request.From.Latitude,
-                originLon = request.From.Longitude,
-                destLat = request.To.Latitude,
-                destLon = request.To.Longitude,
-                latestArrival = InstantPattern.ExtendedIso.Format(request.ArriveBy),
-                first = request.MaxItineraries,
-            },
-        };
+            originLat = request.From.Latitude,
+            originLon = request.From.Longitude,
+            destLat = request.To.Latitude,
+            destLon = request.To.Longitude,
+            latestArrival = InstantPattern.ExtendedIso.Format(request.ArriveBy),
+            first = request.MaxItineraries,
+        }, ct);
+        logger.LogDebug("OTP returned {Count} itineraries for arrive-by {ArriveBy}", itineraries.Count, request.ArriveBy);
+        return itineraries;
+    }
 
+    public async Task<IReadOnlyList<Itinerary>> PlanDepartAfterAsync(DepartAfterRequest request, CancellationToken ct = default)
+    {
+        var itineraries = await ExecuteAsync(DepartAfterQuery, new
+        {
+            originLat = request.From.Latitude,
+            originLon = request.From.Longitude,
+            destLat = request.To.Latitude,
+            destLon = request.To.Longitude,
+            earliestDeparture = InstantPattern.ExtendedIso.Format(request.EarliestDeparture),
+            first = request.MaxItineraries,
+        }, ct);
+        logger.LogDebug("OTP returned {Count} itineraries departing after {Earliest}", itineraries.Count, request.EarliestDeparture);
+        return itineraries;
+    }
+
+    private async Task<IReadOnlyList<Itinerary>> ExecuteAsync(string query, object variables, CancellationToken ct)
+    {
         OtpResponse? response;
         try
         {
-            using var httpResponse = await http.PostAsJsonAsync(Endpoint, body, Json, ct);
+            using var httpResponse = await http.PostAsJsonAsync(Endpoint, new { query, variables }, Json, ct);
             httpResponse.EnsureSuccessStatusCode();
             response = await httpResponse.Content.ReadFromJsonAsync<OtpResponse>(Json, ct);
         }
@@ -47,9 +64,7 @@ internal sealed class OtpJourneyPlanner(HttpClient http, ILogger<OtpJourneyPlann
         if (response?.Data?.PlanConnection is null)
             throw new JourneyPlanningException("OpenTripPlanner response contained no planConnection data.");
 
-        var itineraries = (response.Data.PlanConnection.Edges ?? []).Select(e => Map(e.Node)).ToList();
-        logger.LogDebug("OTP returned {Count} itineraries for arrive-by {ArriveBy}", itineraries.Count, request.ArriveBy);
-        return itineraries;
+        return (response.Data.PlanConnection.Edges ?? []).Select(e => Map(e.Node)).ToList();
     }
 
     private static Itinerary Map(OtpItinerary i) => new(
@@ -88,10 +103,10 @@ internal sealed class OtpJourneyPlanner(HttpClient http, ILogger<OtpJourneyPlann
         _ => LegMode.Other,
     };
 
-    private static string LoadQuery()
+    private static string LoadQuery(string resourceName)
     {
-        using var stream = typeof(OtpJourneyPlanner).Assembly.GetManifestResourceStream("PlanArriveBy.graphql")
-            ?? throw new InvalidOperationException("Embedded resource PlanArriveBy.graphql is missing.");
+        using var stream = typeof(OtpJourneyPlanner).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded resource {resourceName} is missing.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

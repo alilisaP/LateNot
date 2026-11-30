@@ -53,16 +53,42 @@ public static class LeaveTimeCalculator
     }
 
     /// <summary>
-    /// Picks the best itinerary that still arrives by <paramref name="arriveBy"/>: the latest leave time
-    /// (least time spent travelling), then fewer transfers, then less walking.
-    /// Returns null when no itinerary makes it, e.g. because a real-time delay pushed all of them past the deadline.
+    /// How much earlier than the very latest possible leave time we are willing to leave to get a simpler or safer trip.
     /// </summary>
-    public static LeavePlan? Choose(IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy) =>
-        itineraries
-            .Where(i => i.End <= arriveBy)
-            .Select(i => Calculate(i, buffer, arriveBy))
+    public static readonly Duration DefaultTolerance = Duration.FromMinutes(5);
+
+    /// <summary>The recommended itinerary, or null when none arrives in time. See <see cref="Rank"/>.</summary>
+    public static LeavePlan? Choose(IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null) =>
+        Rank(itineraries, buffer, arriveBy, tolerance).FirstOrDefault();
+
+    /// <summary>
+    /// Every itinerary that arrives by <paramref name="arriveBy"/>, best first.
+    /// The recommendation is chosen among the trips whose leave time is within <paramref name="tolerance"/> of the
+    /// latest one: fewest transfers, then most slack (a safer arrival), then least walking. Leaving a few minutes
+    /// earlier is a fair price for a direct trip or a margin, while a trip that is much earlier is never preferred.
+    /// The remaining options follow by latest leave time. Late arrivals are excluded (e.g. after a real-time delay).
+    /// </summary>
+    public static IReadOnlyList<LeavePlan> Rank(
+        IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null)
+    {
+        var plans = itineraries.Where(i => i.End <= arriveBy).Select(i => Calculate(i, buffer, arriveBy)).ToList();
+        if (plans.Count == 0) return [];
+
+        var latest = plans.Max(p => p.LeaveAt);
+        var window = tolerance ?? DefaultTolerance;
+        var recommended = plans
+            .Where(p => p.LeaveAt >= latest - window)
+            .OrderBy(p => p.Itinerary.Transfers)
+            .ThenByDescending(p => p.Slack)
+            .ThenBy(p => p.Itinerary.WalkTime)
+            .First();
+
+        var others = plans
+            .Where(p => !ReferenceEquals(p, recommended))
             .OrderByDescending(p => p.LeaveAt)
             .ThenBy(p => p.Itinerary.Transfers)
-            .ThenBy(p => p.Itinerary.WalkTime)
-            .FirstOrDefault();
+            .ThenBy(p => p.Itinerary.WalkTime);
+
+        return [recommended, .. others];
+    }
 }

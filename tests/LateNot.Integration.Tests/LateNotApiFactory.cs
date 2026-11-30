@@ -60,6 +60,21 @@ public sealed class LateNotApiFactory : WebApplicationFactory<Program>, IAsyncLi
         });
     }
 
+    /// <summary>Runs <paramref name="action"/> in a DI scope as <paramref name="userId"/>, without an HTTP request (like a background job).</summary>
+    public async Task RunAsUserAsync(Guid userId, Func<IServiceProvider, Task> action)
+    {
+        AmbientUser.Current.Value = userId;
+        try
+        {
+            await using var scope = Services.CreateAsyncScope();
+            await action(scope.ServiceProvider);
+        }
+        finally
+        {
+            AmbientUser.Current.Value = null;
+        }
+    }
+
     public HttpClient CreateClientFor(Guid userId)
     {
         var client = CreateClient();
@@ -68,7 +83,14 @@ public sealed class LateNotApiFactory : WebApplicationFactory<Program>, IAsyncLi
     }
 }
 
+internal static class AmbientUser
+{
+    public static readonly AsyncLocal<Guid?> Current = new();
+}
+
 internal sealed class HeaderCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
-    public Guid UserId => Guid.Parse(accessor.HttpContext!.Request.Headers[LateNotApiFactory.UserHeader].Single()!);
+    public Guid UserId => accessor.HttpContext is { } http
+        ? Guid.Parse(http.Request.Headers[LateNotApiFactory.UserHeader].Single()!)
+        : AmbientUser.Current.Value ?? throw new InvalidOperationException("No HTTP request and no ambient test user.");
 }

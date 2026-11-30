@@ -7,6 +7,9 @@ public readonly record struct GeoPoint(double Latitude, double Longitude);
 /// <summary>Ask for itineraries that reach <see cref="To"/> no later than <see cref="ArriveBy"/>.</summary>
 public sealed record JourneyRequest(GeoPoint From, GeoPoint To, Instant ArriveBy, int MaxItineraries = 3);
 
+/// <summary>Ask for itineraries that leave <see cref="From"/> no earlier than <see cref="EarliestDeparture"/>.</summary>
+public sealed record DepartAfterRequest(GeoPoint From, GeoPoint To, Instant EarliestDeparture, int MaxItineraries = 3);
+
 public enum LegMode { Walk, Bus, Tram, Subway, Rail, Other }
 
 public sealed record JourneyPlace(string Name, GeoPoint Location, string? StopId);
