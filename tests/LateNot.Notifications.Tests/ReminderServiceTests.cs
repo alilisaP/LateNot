@@ -273,6 +273,9 @@ public partial class ReminderServiceTests
             return Fail ? throw new LeavePlanUnavailableException("otp down") : Task.FromResult(For(occurrenceStart));
         }
 
+        public Task<PlanStatus> GetPlanStatusFromAsync(Guid eventId, Instant occurrenceStart, double latitude, double longitude, CancellationToken ct = default)
+            => GetPlanStatusAsync(eventId, occurrenceStart, ct);
+
         public Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
         {
             Calls++;

@@ -133,6 +133,65 @@ public static class ReminderMessages
         return string.Join('\n', lines);
     }
 
+    /// <summary>
+    /// The reply to a shared location: the next event planned from where the user stands. Nothing can start before now, so
+    /// "leave now" means the best option still needs you to go straight away.
+    /// </summary>
+    public static string FormatFromLocation(EventForPlanning evt, PlanStatus status, Instant now)
+    {
+        var zone = ZoneOf(evt.TimeZoneId);
+
+        if (status.OnTime is { } info)
+        {
+            var wait = (int)Math.Round((info.LeaveAt - now).TotalMinutes);
+            var when = wait <= 0 ? "Leave now." : $"Leave in {wait} min (at {Time(info.LeaveAt, zone)}).";
+            var message = $"From your location: {info.EventTitle}\n{when} Be at {info.DestinationName} by {Time(info.ArriveBy, zone)}.\n\n{Steps(info, zone)}";
+            return FallbackLine(info, zone) is { } fallback ? $"{message}\n\n{fallback}" : message;
+        }
+
+        if (status.Late is { } late)
+        {
+            var minutes = Math.Max(1, (int)Math.Ceiling((late.ArrivesAt - late.ArriveBy).TotalMinutes));
+            return $"From your location you will be late for {late.EventTitle}.\n" +
+                   $"The best journey arrives {Time(late.ArrivesAt, zone)}, {minutes} min after {Time(late.ArriveBy, zone)}. Leave now.\n\n{Steps(late, zone)}";
+        }
+
+        return $"{evt.Title}: no journey from your location gets you there in time.";
+    }
+
+    /// <summary>
+    /// The /alerts reply: every service notice on the lines of the next journeys, with its full text (alerts are long; the bot
+    /// sends the result in parts). <paramref name="plans"/> only supply the vehicle names ("Bus 181") for the lines.
+    /// </summary>
+    public static string FormatAlertDetails(IReadOnlyList<LateNot.Live.Contracts.LineAlert> alerts, IReadOnlyList<LeaveInfo> plans, int maxListed)
+    {
+        var label = plans.SelectMany(p => p.Steps)
+            .Where(s => !s.IsWalk && s.Line is not null)
+            .GroupBy(s => s.Line!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => $"{VehicleName(g.First().Mode)} {g.Key}", StringComparer.OrdinalIgnoreCase);
+
+        var parts = new List<string>
+        {
+            $"{(alerts.Count == 1 ? "Service notice" : "Service notices")} on the lines of your next trips ({string.Join(", ", label.Values)}):",
+        };
+        foreach (var alert in alerts.Take(maxListed))
+        {
+            var lines = string.Join(", ", alert.Lines.Select(l => label.GetValueOrDefault(l, l)));
+            var body = string.IsNullOrWhiteSpace(alert.Description) ? "" : "\n" + Tidy(alert.Description);
+            parts.Add($"• {lines}: {alert.Header}{body}");
+        }
+        if (alerts.Count > maxListed) parts.Add($"+{alerts.Count - maxListed} more notices on your lines.");
+        return string.Join("\n\n", parts);
+    }
+
+    /// <summary>Alert texts come with Windows line breaks, trailing spaces and runs of blank lines.</summary>
+    private static string Tidy(string text)
+    {
+        var lines = text.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd());
+        var tidy = System.Text.RegularExpressions.Regex.Replace(string.Join('\n', lines), "\n{3,}", "\n\n");
+        return tidy.Trim();
+    }
+
     /// <summary>"Tram 17 is running 8 min late." for every ride that is at least a minute behind; null when none is.</summary>
     private static string? DelayReasons(LeaveInfo info)
     {

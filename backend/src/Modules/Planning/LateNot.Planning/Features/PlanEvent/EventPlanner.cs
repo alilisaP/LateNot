@@ -48,8 +48,13 @@ internal sealed class EventPlanner(
     /// The earliest the user can set off, typically "now" when re-planning: a trip whose walk would have had to begin earlier is
     /// no option any more. Combined with the end of a chained previous event, the later of the two counts.
     /// </param>
+    /// <param name="fromLocation">
+    /// Start from this point (e.g. where the user is right now) instead of a saved place. It wins over everything else:
+    /// the default origin, and also chaining from a previous event.
+    /// </param>
     public async Task<PlanOutcome> PlanAsync(
-        Guid eventId, Guid? fromPlaceId, Instant? occurrenceStart = null, Instant? notBeforeFloor = null, CancellationToken ct = default)
+        Guid eventId, Guid? fromPlaceId, Instant? occurrenceStart = null, Instant? notBeforeFloor = null,
+        PlaceInfo? fromLocation = null, CancellationToken ct = default)
     {
         var evt = await schedule.GetEventAsync(eventId, occurrenceStart, ct);
         if (evt is null) return new PlanOutcome.EventNotFound();
@@ -61,11 +66,15 @@ internal sealed class EventPlanner(
         PlaceInfo origin;
         ChainLink? chain = null;
         Instant? notBefore = null;
-        var preceding = fromPlaceId is null
+        var preceding = fromPlaceId is null && fromLocation is null
             ? await schedule.GetPrecedingEventAsync(evt.StartUtc, ChainWindow, ct)
             : null;
 
-        if (preceding is not null)
+        if (fromLocation is not null)
+        {
+            origin = fromLocation;
+        }
+        else if (preceding is not null)
         {
             origin = preceding.Place;
             notBefore = preceding.EndUtc;

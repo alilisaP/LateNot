@@ -25,6 +25,14 @@ public interface ILeavePlanProvider
     /// which is what re-planning needs to tell the user. Throws <see cref="LeavePlanUnavailableException"/> on a temporary failure.
     /// </summary>
     Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
+
+    /// <summary>
+    /// The same plan, but starting from a point (latitude/longitude, e.g. where the user is standing after sharing their location)
+    /// instead of the default origin or a previous event. Nothing can start before now. The point is only used to plan; it is not kept.
+    /// Throws <see cref="LeavePlanUnavailableException"/> on a temporary failure.
+    /// </summary>
+    Task<PlanStatus> GetPlanStatusFromAsync(
+        Guid eventId, Instant occurrenceStart, double latitude, double longitude, CancellationToken ct = default);
 }
 
 /// <param name="OnTime">The recommended journey that arrives in time; null when there is none (or nothing to plan from).</param>

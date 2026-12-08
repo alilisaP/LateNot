@@ -200,7 +200,7 @@ public class NotificationsTests : IClassFixture<LateNotApiFactory>
         var code = await IssueCodeAsync(ClientFor(user));
         await AsUser(user, h => h.HandleAsync(4242, $"/start {code}"));
 
-        Assert.Equal("Commands: /today, /tomorrow, /next, /options", await AsUser(user, h => h.HandleAsync(4242, "/dance")));
+        Assert.Equal("Commands: /today, /tomorrow, /next, /options, /alerts, /here", await AsUser(user, h => h.HandleAsync(4242, "/dance")));
     }
 
     [Fact]
@@ -394,6 +394,9 @@ public class NotificationsTests : IClassFixture<LateNotApiFactory>
             => Task.FromResult<IReadOnlyList<LeaveInfo>>([]);
 
         public Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
+            => Task.FromResult(PlanStatus.Nothing);
+
+        public Task<PlanStatus> GetPlanStatusFromAsync(Guid eventId, Instant occurrenceStart, double latitude, double longitude, CancellationToken ct = default)
             => Task.FromResult(PlanStatus.Nothing);
     }
 }

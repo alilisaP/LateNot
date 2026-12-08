@@ -14,7 +14,8 @@ internal sealed class TelegramNotificationChannel(ITelegramBotClient bot, Notifi
         var chatId = await db.TelegramLinks.AsNoTracking().Select(l => l.ChatId).SingleOrDefaultAsync(ct);
         if (chatId is null) return false; // not linked yet
 
-        await bot.SendMessage(chatId.Value, text, cancellationToken: ct);
+        foreach (var part in TelegramText.Split(text))
+            await bot.SendMessage(chatId.Value, part, cancellationToken: ct);
         return true;
     }
 }

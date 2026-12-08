@@ -1,6 +1,7 @@
 using LateNot.Planning.Contracts;
 using LateNot.Planning.Domain;
 using LateNot.Planning.Features.PlanEvent;
+using LateNot.Schedule.Contracts;
 using NodaTime;
 
 namespace LateNot.Planning.Features;
@@ -22,9 +23,16 @@ internal sealed class LeavePlanProvider(EventPlanner planner, IClock? clock = nu
         return planned.Options.Select(plan => ToInfo(planned, plan, fallback: null)).ToList();
     }
 
-    public async Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
+    public async Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default) =>
+        await StatusOfAsync(await PlanAsync(eventId, occurrenceStart, ct), ct);
+
+    public async Task<PlanStatus> GetPlanStatusFromAsync(
+        Guid eventId, Instant occurrenceStart, double latitude, double longitude, CancellationToken ct = default) =>
+        await StatusOfAsync(await PlanAsync(eventId, occurrenceStart, ct, from: new PlaceInfo(Guid.Empty, "Your location", latitude, longitude)), ct);
+
+    private async Task<PlanStatus> StatusOfAsync(PlanOutcome.Planned? planned, CancellationToken ct)
     {
-        if (await PlanAsync(eventId, occurrenceStart, ct) is not { } planned) return PlanStatus.Nothing;
+        if (planned is null) return PlanStatus.Nothing;
 
         if (planned.Leave is { } leave)
             return new PlanStatus(ToInfo(planned, leave, await planner.FindFallbackAsync(planned, ct)), null);
@@ -32,12 +40,12 @@ internal sealed class LeavePlanProvider(EventPlanner planner, IClock? clock = nu
         return new PlanStatus(null, planned.Late is { } late ? ToInfo(planned, late, fallback: null) : null);
     }
 
-    private async Task<PlanOutcome.Planned?> PlanAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct)
+    private async Task<PlanOutcome.Planned?> PlanAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct, PlaceInfo? from = null)
     {
         try
         {
             // Never offer a trip that would already have had to begin: from now on, only what can still be done counts.
-            return await planner.PlanAsync(eventId, fromPlaceId: null, occurrenceStart, notBeforeFloor: clock?.GetCurrentInstant(), ct: ct) as PlanOutcome.Planned;
+            return await planner.PlanAsync(eventId, fromPlaceId: null, occurrenceStart, notBeforeFloor: clock?.GetCurrentInstant(), fromLocation: from, ct: ct) as PlanOutcome.Planned;
         }
         catch (JourneyPlanningException e)
         {

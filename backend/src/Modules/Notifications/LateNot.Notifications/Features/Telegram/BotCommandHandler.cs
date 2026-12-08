@@ -1,3 +1,4 @@
+using LateNot.Live.Contracts;
 using LateNot.Notifications.Domain;
 using LateNot.Notifications.Infrastructure;
 using LateNot.Planning.Contracts;
@@ -12,8 +13,22 @@ namespace LateNot.Notifications.Features.Telegram;
 /// successful <c>/start &lt;code&gt;</c>. Everyone else gets silence, so the bot reveals nothing to strangers.
 /// </summary>
 internal sealed class BotCommandHandler(
-    NotificationsDbContext db, IScheduleReader schedule, ILeavePlanProvider leavePlans, IClock clock)
+    NotificationsDbContext db, IScheduleReader schedule, ILeavePlanProvider leavePlans, ILiveAlerts liveAlerts, IClock clock)
 {
+    private const string CommandList = "Commands: /today, /tomorrow, /next, /options, /alerts, /here";
+
+    /// <summary>
+    /// The reply to <c>/here</c>. The bot service recognises it and attaches a "share my location" button; the user then taps it
+    /// and the location arrives as a message (see <see cref="HandleLocationAsync"/>).
+    /// </summary>
+    public const string ShareLocationPrompt =
+        "Tap the button below to share your location and I'll plan your next trip from where you are. " +
+        "(Your location is only used for that plan and is not stored.)";
+
+    /// <summary>How many journeys /alerts looks at, and how many notices it prints.</summary>
+    private const int AlertEvents = 5, AlertsListed = 8;
+    private static readonly Duration AlertHorizon = Duration.FromHours(36);
+
     private static readonly DateTimeZone Warsaw = DateTimeZoneProviders.Tzdb["Europe/Warsaw"];
     private static readonly Duration NextHorizon = Duration.FromDays(7);
 
@@ -32,20 +47,78 @@ internal sealed class BotCommandHandler(
         if (command == "/start" && link is not null && link.TryComplete(argument, chatId, now))
         {
             await db.SaveChangesAsync(ct);
-            return "Linked. I'll send your leave-time reminders here. Try /today, /tomorrow, /next or /options.";
+            return "Linked. I'll send your leave-time reminders here. Try /today, /tomorrow, /next, /options, /alerts or /here.";
         }
 
         if (link is null || !link.IsAuthorized(chatId)) return null;
 
         return command switch
         {
-            "/start" => "Already linked. Try /today, /tomorrow, /next or /options.",
+            "/start" => "Already linked. Try /today, /tomorrow, /next, /options, /alerts or /here.",
             "/today" => await TodayAsync(now, ct),
             "/tomorrow" => await TomorrowAsync(now, ct),
             "/next" => await NextAsync(now, ct),
             "/options" => await OptionsAsync(now, ct),
-            _ => "Commands: /today, /tomorrow, /next, /options",
+            "/alerts" => await AlertsAsync(now, ct),
+            "/here" => ShareLocationPrompt,
+            _ => CommandList,
         };
+    }
+
+    /// <summary>
+    /// The user shared their location: plan the next event from there. Like text messages, only the linked chat is answered.
+    /// The coordinates are used for this one plan and are neither stored nor logged.
+    /// </summary>
+    /// <returns>The reply text, or null when the message must be ignored.</returns>
+    public async Task<string?> HandleLocationAsync(long chatId, double latitude, double longitude, CancellationToken ct = default)
+    {
+        var link = await db.TelegramLinks.SingleOrDefaultAsync(ct);
+        if (link is null || !link.IsAuthorized(chatId)) return null;
+
+        var now = clock.GetCurrentInstant();
+        var events = await schedule.GetEventsStartingBetweenAsync(now, now + NextHorizon, ct);
+        if (events.Count == 0) return "No events in the next 7 days to plan for.";
+
+        try
+        {
+            var status = await leavePlans.GetPlanStatusFromAsync(events[0].Id, events[0].StartUtc, latitude, longitude, ct);
+            return ReminderMessages.FormatFromLocation(events[0], status, now);
+        }
+        catch (LeavePlanUnavailableException)
+        {
+            return "Route planner unavailable right now.";
+        }
+    }
+
+    /// <summary>Every service notice on the lines of the next journeys, with the full text (unlike the short heads-up that is sent on its own).</summary>
+    private async Task<string> AlertsAsync(Instant now, CancellationToken ct)
+    {
+        var events = await schedule.GetEventsStartingBetweenAsync(now, now + AlertHorizon, ct);
+        if (events.Count == 0) return "No events in the next 36 hours, so no journeys to check.";
+
+        var plans = new List<LeaveInfo>();
+        try
+        {
+            foreach (var evt in events.Take(AlertEvents))
+            {
+                var status = await leavePlans.GetPlanStatusAsync(evt.Id, evt.StartUtc, ct);
+                if ((status.OnTime ?? status.Late) is { } plan) plans.Add(plan);
+            }
+        }
+        catch (LeavePlanUnavailableException)
+        {
+            return "Route planner unavailable right now.";
+        }
+
+        if (plans.Count == 0) return "No journeys planned for your next events (is a default origin set?), so there is nothing to check.";
+
+        var lines = plans.SelectMany(p => p.Steps).Where(s => !s.IsWalk && s.Line is not null).Select(s => s.Line!).Distinct().ToList();
+        if (lines.Count == 0) return "Your next journeys are walks only, so no service notices apply.";
+
+        var alerts = liveAlerts.GetAlertsForLines(lines, plans.Min(p => p.LeaveAt), plans.Max(p => p.ArrivesAt));
+        return alerts.Count == 0
+            ? $"No service notices on {string.Join(", ", lines)} for your next trips."
+            : ReminderMessages.FormatAlertDetails(alerts, plans, AlertsListed);
     }
 
     private async Task<string> TodayAsync(Instant now, CancellationToken ct)

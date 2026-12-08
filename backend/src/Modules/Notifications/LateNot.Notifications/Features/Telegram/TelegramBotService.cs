@@ -34,7 +34,9 @@ internal sealed class TelegramBotService(
                 foreach (var update in updates)
                 {
                     offset = update.Id + 1;
-                    if (update.Message is { Text: { } text } message)
+                    if (update.Message is { Location: { } location } shared)
+                        await ReplyToLocationAsync(shared.Chat.Id, location.Latitude, location.Longitude, stoppingToken);
+                    else if (update.Message is { Text: { } text } message)
                         await ReplyAsync(message.Chat.Id, text, stoppingToken);
                 }
             }
@@ -56,11 +58,27 @@ internal sealed class TelegramBotService(
         {
             await using var scope = scopes.CreateAsyncScope();
             var reply = await scope.ServiceProvider.GetRequiredService<BotCommandHandler>().HandleAsync(chatId, text, ct);
-            if (reply is not null) await bot.SendMessage(chatId, reply, cancellationToken: ct);
+            if (reply is null) return;
+
+            await new BotReplySender(bot).SendAsync(chatId, reply, BotReplySender.MarkupFor(reply), ct);
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
             logger.LogError(e, "Failed to handle a Telegram message"); // never log the message text: it may be a link code
+        }
+    }
+
+    private async Task ReplyToLocationAsync(long chatId, double latitude, double longitude, CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var reply = await scope.ServiceProvider.GetRequiredService<BotCommandHandler>().HandleLocationAsync(chatId, latitude, longitude, ct);
+            if (reply is not null) await new BotReplySender(bot).SendAsync(chatId, reply, BotReplySender.AfterLocation(), ct);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(e, "Failed to handle a shared location"); // never log the coordinates
         }
     }
 }
