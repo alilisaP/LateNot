@@ -18,6 +18,20 @@ public interface ILeavePlanProvider
     /// Empty when there is nothing to tell. Throws <see cref="LeavePlanUnavailableException"/> on a temporary failure.
     /// </summary>
     Task<IReadOnlyList<LeaveInfo>> GetOptionsAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
+
+    /// <summary>
+    /// The plan as it looks right now, live delays included, and never one that would have had to start in the past.
+    /// Unlike <see cref="GetLeaveInfoAsync"/> it also says when delays made every journey late (<see cref="PlanStatus.Late"/>),
+    /// which is what re-planning needs to tell the user. Throws <see cref="LeavePlanUnavailableException"/> on a temporary failure.
+    /// </summary>
+    Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
+}
+
+/// <param name="OnTime">The recommended journey that arrives in time; null when there is none (or nothing to plan from).</param>
+/// <param name="Late">Set only when <paramref name="OnTime"/> is null because delays made every journey late: the soonest one. Its <c>ArrivesAt</c> is after <c>ArriveBy</c>.</param>
+public sealed record PlanStatus(LeaveInfo? OnTime, LeaveInfo? Late)
+{
+    public static readonly PlanStatus Nothing = new(null, null);
 }
 
 /// <param name="TimeZoneId">IANA zone of the event, for showing times to the user.</param>
@@ -49,7 +63,9 @@ public sealed record LeaveFallback(LeaveStep FirstRide, Instant ArrivesAt);
 /// <param name="Mode">Walk, Tram, Bus, Subway, Rail or Other.</param>
 /// <param name="Line">Route number such as "33" or "M1"; null for walks.</param>
 /// <param name="Headsign">The vehicle's direction (its terminus), shown on the vehicle and stop display; null for walks.</param>
-public sealed record LeaveStep(string Mode, string? Line, string? Headsign, string From, string To, Instant Start, Instant End)
+/// <param name="Delay">How late the vehicle is expected to be compared with the timetable (already included in Start and End); zero when on time or unknown.</param>
+public sealed record LeaveStep(
+    string Mode, string? Line, string? Headsign, string From, string To, Instant Start, Instant End, Duration Delay = default)
 {
     public bool IsWalk => Mode == "Walk";
 }

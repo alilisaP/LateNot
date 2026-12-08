@@ -52,7 +52,7 @@ internal static class PlanEventEndpoint
         PlanOutcome outcome;
         try
         {
-            outcome = await planner.PlanAsync(id, fromPlaceId, at is { } start ? Instant.FromDateTimeOffset(start) : null, ct);
+            outcome = await planner.PlanAsync(id, fromPlaceId, at is { } start ? Instant.FromDateTimeOffset(start) : null, ct: ct);
         }
         catch (JourneyPlanningException)
         {

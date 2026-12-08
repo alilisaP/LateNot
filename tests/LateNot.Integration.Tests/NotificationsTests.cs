@@ -244,6 +244,67 @@ public class NotificationsTests : IClassFixture<LateNotApiFactory>
     }
 
     [Fact]
+    public async Task The_told_plan_is_stored_per_occurrence_and_survives_a_new_request()
+    {
+        var user = Guid.NewGuid();
+        var evt = Guid.NewGuid();
+        var monday = Instant.FromUtc(2026, 11, 23, 7, 0);
+        var tuesday = monday + Duration.FromDays(1);
+        var told = new PlanSnapshot(monday - Duration.FromMinutes(40), "Tram:17@Stawki", false);
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var store = new EfPlanNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            store.Add(new PlanNotice(evt, monday, told, monday));
+            await store.SaveAsync();
+        });
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var store = new EfPlanNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+
+            var notice = (await store.GetAsync(evt, monday))!;
+            Assert.Equal(told, notice.Snapshot);
+            Assert.Null(await store.GetAsync(evt, tuesday)); // another date of the same event has its own baseline
+
+            notice.Changed(told with { LeaveAt = told.LeaveAt + Duration.FromMinutes(6) }, monday);
+            await store.SaveAsync();
+        });
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var notice = (await new EfPlanNoticeStore(sp.GetRequiredService<NotificationsDbContext>()).GetAsync(evt, monday))!;
+            Assert.Equal(1, notice.Notices);
+            Assert.Equal(told.LeaveAt + Duration.FromMinutes(6), notice.LeaveAt);
+        });
+    }
+
+    [Fact]
+    public async Task A_second_baseline_for_the_same_occurrence_is_dropped_not_fatal()
+    {
+        var user = Guid.NewGuid();
+        var evt = Guid.NewGuid();
+        var start = Instant.FromUtc(2026, 11, 23, 7, 0);
+        var snapshot = new PlanSnapshot(start, "a", false);
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var first = new EfPlanNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            first.Add(new PlanNotice(evt, start, snapshot, start));
+            await first.SaveAsync();
+        });
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var second = new EfPlanNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            second.Add(new PlanNotice(evt, start, snapshot with { Signature = "b" }, start));
+            await second.SaveAsync(); // the unique index fires; this must not throw
+
+            Assert.Equal("a", (await second.GetAsync(evt, start))!.Signature);
+        });
+    }
+
+    [Fact]
     public async Task A_reminder_logged_before_recurrence_existed_counts_for_the_events_only_occurrence()
     {
         var user = Guid.NewGuid();
@@ -266,5 +327,8 @@ public class NotificationsTests : IClassFixture<LateNotApiFactory>
 
         public Task<IReadOnlyList<LeaveInfo>> GetOptionsAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<LeaveInfo>>([]);
+
+        public Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
+            => Task.FromResult(PlanStatus.Nothing);
     }
 }

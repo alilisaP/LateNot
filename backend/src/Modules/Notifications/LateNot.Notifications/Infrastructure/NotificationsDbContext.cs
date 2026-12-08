@@ -11,6 +11,7 @@ public class NotificationsDbContext(DbContextOptions<NotificationsDbContext> opt
 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
     public DbSet<NotificationLogEntry> NotificationLog => Set<NotificationLogEntry>();
+    public DbSet<PlanNotice> PlanNotices => Set<PlanNotice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,5 +20,6 @@ public class NotificationsDbContext(DbContextOptions<NotificationsDbContext> opt
 
         modelBuilder.Entity<TelegramLink>().HasQueryFilter(l => l.OwnerId == currentUser.UserId);
         modelBuilder.Entity<NotificationLogEntry>().HasQueryFilter(l => l.OwnerId == currentUser.UserId);
+        modelBuilder.Entity<PlanNotice>().HasQueryFilter(n => n.OwnerId == currentUser.UserId);
     }
 }

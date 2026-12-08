@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\LateNot.SharedKernel\LateNot.SharedKernel.csproj" />
+    <ProjectReference Include="..\LateNot.Live.Contracts\LateNot.Live.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -9,6 +10,25 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Infrastructure\Feeds\gtfs-realtime.proto" GrpcServices="None" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LateNot.Live.Tests" />
+    <InternalsVisibleTo Include="LateNot.Integration.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.36.2" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
+    <PackageReference Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 
 </Project>

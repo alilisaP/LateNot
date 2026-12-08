@@ -6,7 +6,7 @@ using NodaTime;
 namespace LateNot.Planning.Features;
 
 /// <summary>Implements the Planning contract on top of <see cref="EventPlanner"/> (default origin only).</summary>
-internal sealed class LeavePlanProvider(EventPlanner planner) : ILeavePlanProvider
+internal sealed class LeavePlanProvider(EventPlanner planner, IClock? clock = null) : ILeavePlanProvider
 {
     public async Task<LeaveInfo?> GetLeaveInfoAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
     {
@@ -22,11 +22,22 @@ internal sealed class LeavePlanProvider(EventPlanner planner) : ILeavePlanProvid
         return planned.Options.Select(plan => ToInfo(planned, plan, fallback: null)).ToList();
     }
 
+    public async Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
+    {
+        if (await PlanAsync(eventId, occurrenceStart, ct) is not { } planned) return PlanStatus.Nothing;
+
+        if (planned.Leave is { } leave)
+            return new PlanStatus(ToInfo(planned, leave, await planner.FindFallbackAsync(planned, ct)), null);
+
+        return new PlanStatus(null, planned.Late is { } late ? ToInfo(planned, late, fallback: null) : null);
+    }
+
     private async Task<PlanOutcome.Planned?> PlanAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct)
     {
         try
         {
-            return await planner.PlanAsync(eventId, fromPlaceId: null, occurrenceStart, ct) as PlanOutcome.Planned;
+            // Never offer a trip that would already have had to begin: from now on, only what can still be done counts.
+            return await planner.PlanAsync(eventId, fromPlaceId: null, occurrenceStart, notBeforeFloor: clock?.GetCurrentInstant(), ct: ct) as PlanOutcome.Planned;
         }
         catch (JourneyPlanningException e)
         {
@@ -49,7 +60,7 @@ internal sealed class LeavePlanProvider(EventPlanner planner) : ILeavePlanProvid
             leg.From.Name,
             // OTP calls the raw end coordinate "Destination"; use the user's place name for it.
             i == legs.Count - 1 && leg.To.StopId is null ? destinationName : leg.To.Name,
-            leg.Start, leg.End)).ToList();
+            leg.Start, leg.End, leg.IsTransit ? leg.Delay : Duration.Zero)).ToList();
     }
 
     private static LeaveFallback? ToFallback(Itinerary? itinerary, string destinationName)
@@ -57,7 +68,7 @@ internal sealed class LeavePlanProvider(EventPlanner planner) : ILeavePlanProvid
         var ride = itinerary?.Legs.FirstOrDefault(l => l.IsTransit);
         if (itinerary is null || ride is null) return null;
 
-        var step = new LeaveStep(ride.Mode.ToString(), ride.RouteShortName, ride.Headsign, ride.From.Name, ride.To.Name, ride.Start, ride.End);
+        var step = new LeaveStep(ride.Mode.ToString(), ride.RouteShortName, ride.Headsign, ride.From.Name, ride.To.Name, ride.Start, ride.End, ride.Delay);
         return new LeaveFallback(step, itinerary.End);
     }
 }

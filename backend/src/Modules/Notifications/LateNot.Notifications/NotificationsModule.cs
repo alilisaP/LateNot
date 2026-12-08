@@ -29,9 +29,10 @@ public static class NotificationsModule
 
         services.TryAddSingleton<IClock>(SystemClock.Instance);
         services.AddScoped<IReminderLog, EfReminderLog>();
+        services.AddScoped<IPlanNoticeStore, EfPlanNoticeStore>();
         services.AddScoped<BotCommandHandler>();
         services.AddScoped<ReminderService>();
-        services.AddSingleton(new LeaveInfoCache(Duration.FromMinutes(10)));
+        services.AddSingleton(new LeaveInfoCache(Duration.FromMinutes(10), nearTtl: Duration.FromSeconds(45)));
 
         services.Configure<TelegramOptions>(configuration.GetSection(TelegramOptions.SectionName));
         var token = configuration[$"{TelegramOptions.SectionName}:{nameof(TelegramOptions.BotToken)}"];

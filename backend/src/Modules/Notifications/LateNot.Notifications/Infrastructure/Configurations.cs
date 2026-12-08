@@ -31,3 +31,17 @@ internal sealed class NotificationLogEntryConfiguration : IEntityTypeConfigurati
         builder.HasIndex(e => new { e.OwnerId, e.EventId, e.OccurrenceStart, e.Stage }).IsUnique();
     }
 }
+
+internal sealed class PlanNoticeConfiguration : IEntityTypeConfiguration<PlanNotice>
+{
+    public void Configure(EntityTypeBuilder<PlanNotice> builder)
+    {
+        builder.ToTable("plan_notices");
+        builder.HasKey(n => n.Id);
+        builder.Property(n => n.Signature).HasMaxLength(500).IsRequired();
+        builder.Ignore(n => n.Snapshot);
+        builder.Ignore(n => n.History);
+        // One baseline per occurrence of an event.
+        builder.HasIndex(n => new { n.OwnerId, n.EventId, n.OccurrenceStart }).IsUnique();
+    }
+}

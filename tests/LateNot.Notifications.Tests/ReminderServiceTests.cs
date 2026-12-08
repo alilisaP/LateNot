@@ -7,7 +7,7 @@ using NodaTime;
 
 namespace LateNot.Notifications.Tests;
 
-public class ReminderServiceTests
+public partial class ReminderServiceTests
 {
     private static Instant At(int day, int h, int m) => ReminderMessagesTests.Local(day, h, m);
 
@@ -16,7 +16,9 @@ public class ReminderServiceTests
     private readonly FakeLeavePlans _plans = new();
     private readonly FakeChannel _channel = new();
     private readonly FakeLog _log = new();
-    private readonly LeaveInfoCache _cache = new(Duration.FromMinutes(10));
+    private readonly FakeNotices _notices = new();
+    // Close to leaving a plan is never cached, so every tick sees the latest delays.
+    private readonly LeaveInfoCache _cache = new(Duration.FromMinutes(10), nearTtl: Duration.Zero);
 
     public ReminderServiceTests()
     {
@@ -27,7 +29,7 @@ public class ReminderServiceTests
     }
 
     private ReminderService Service() =>
-        new(_schedule, _plans, _channel, _log, _cache, _clock, NullLogger<ReminderService>.Instance);
+        new(_schedule, _plans, _channel, _log, _notices, _cache, _clock, NullLogger<ReminderService>.Instance);
 
     [Fact]
     public async Task Sends_a_due_reminder_and_records_it()
@@ -222,9 +224,24 @@ public class ReminderServiceTests
         public Task<PlanningSettings> GetSettingsAsync(CancellationToken ct = default) => Task.FromResult(new PlanningSettings(null, 5));
     }
 
+    private sealed class FakeNotices : IPlanNoticeStore
+    {
+        public List<PlanNotice> Stored { get; } = [];
+
+        public Task<PlanNotice?> GetAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
+            => Task.FromResult(Stored.FirstOrDefault(n => n.EventId == eventId && n.OccurrenceStart == occurrenceStart));
+
+        public void Add(PlanNotice notice) => Stored.Add(notice);
+
+        public Task SaveAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
     private sealed class FakeLeavePlans : ILeavePlanProvider
     {
         public LeaveInfo? Result { get; set; }
+
+        /// <summary>Set (with <see cref="Result"/> null) to say delays made every journey late.</summary>
+        public LeaveInfo? LateResult { get; set; }
         public bool Fail { get; set; }
         public int Calls { get; private set; }
 
@@ -252,6 +269,15 @@ public class ReminderServiceTests
             Calls++;
             RequestedOccurrences.Add(occurrenceStart);
             return Fail ? throw new LeavePlanUnavailableException("otp down") : Task.FromResult(For(occurrenceStart));
+        }
+
+        public Task<PlanStatus> GetPlanStatusAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default)
+        {
+            Calls++;
+            RequestedOccurrences.Add(occurrenceStart);
+            return Fail
+                ? throw new LeavePlanUnavailableException("otp down")
+                : Task.FromResult(new PlanStatus(For(occurrenceStart), LateResult));
         }
     }
 

@@ -34,6 +34,7 @@ public class ModuleBoundaryTests
     [Theory]
     [InlineData("Schedule")]
     [InlineData("Planning")]
+    [InlineData("Live")]
     public void Contracts_do_not_reference_module_implementations(string module)
     {
         var path = Path.Combine(RepoRoot(), $"backend/src/Modules/{module}/LateNot.{module}.Contracts/LateNot.{module}.Contracts.csproj");

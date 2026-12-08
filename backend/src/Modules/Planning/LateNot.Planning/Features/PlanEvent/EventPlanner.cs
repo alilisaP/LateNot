@@ -1,3 +1,4 @@
+using LateNot.Live.Contracts;
 using LateNot.Planning.Domain;
 using LateNot.Schedule.Contracts;
 using Microsoft.Extensions.Logging;
@@ -16,8 +17,12 @@ internal abstract record PlanOutcome
 
     /// <param name="Chain">Set when the journey starts where the previous event was instead of the default origin.</param>
     /// <param name="Options">Every itinerary that arrives in time, recommended first. Empty when none does.</param>
+    /// <param name="Late">
+    /// Only when <paramref name="Options"/> is empty although the timetable has journeys (live delays made them all late):
+    /// the one that gets there soonest, so the user can be told how late they will be.
+    /// </param>
     public sealed record Planned(
-        EventForPlanning Event, PlaceInfo Origin, Instant ArriveBy, IReadOnlyList<LeavePlan> Options, ChainLink? Chain = null)
+        EventForPlanning Event, PlaceInfo Origin, Instant ArriveBy, IReadOnlyList<LeavePlan> Options, ChainLink? Chain = null, LeavePlan? Late = null)
         : PlanOutcome
     {
         /// <summary>The recommended plan; null when no itinerary arrives in time.</summary>
@@ -29,7 +34,8 @@ internal abstract record PlanOutcome
 internal sealed record ChainLink(string PreviousTitle, Instant EndsAt, bool StayPut);
 
 /// <summary>Works out when to leave for an event: resolves the origin, plans arrive-by, picks the best itinerary.</summary>
-internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner planner, ILogger<EventPlanner>? logger = null)
+internal sealed class EventPlanner(
+    IScheduleReader schedule, IJourneyPlanner planner, ILogger<EventPlanner>? logger = null, ILiveDelays? liveDelays = null)
 {
     /// <summary>
     /// An event that ends no more than this long before the next one starts counts as "back to back": the user goes
@@ -38,8 +44,12 @@ internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner pla
     public static readonly Duration ChainWindow = Duration.FromMinutes(60);
 
     /// <param name="occurrenceStart">Which occurrence of a recurring event; omitted, the next one (or the only one).</param>
+    /// <param name="notBeforeFloor">
+    /// The earliest the user can set off, typically "now" when re-planning: a trip whose walk would have had to begin earlier is
+    /// no option any more. Combined with the end of a chained previous event, the later of the two counts.
+    /// </param>
     public async Task<PlanOutcome> PlanAsync(
-        Guid eventId, Guid? fromPlaceId, Instant? occurrenceStart = null, CancellationToken ct = default)
+        Guid eventId, Guid? fromPlaceId, Instant? occurrenceStart = null, Instant? notBeforeFloor = null, CancellationToken ct = default)
     {
         var evt = await schedule.GetEventAsync(eventId, occurrenceStart, ct);
         if (evt is null) return new PlanOutcome.EventNotFound();
@@ -72,6 +82,8 @@ internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner pla
             origin = found;
         }
 
+        if (notBeforeFloor is { } floor && (notBefore is null || floor > notBefore)) notBefore = floor;
+
         var arriveBy = evt.StartUtc - Duration.FromMinutes(evt.ArriveEarlyMinutes);
         if (chain is { StayPut: true })
             return new PlanOutcome.Planned(evt, origin, arriveBy, [], chain);
@@ -81,8 +93,15 @@ internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner pla
             new GeoPoint(evt.Place.Latitude, evt.Place.Longitude),
             arriveBy, MaxItineraries: 5), ct);
 
-        var options = LeaveTimeCalculator.Rank(itineraries, Duration.FromMinutes(settings.BufferMinutes), arriveBy, notBefore: notBefore);
-        return new PlanOutcome.Planned(evt, origin, arriveBy, options, chain);
+        // The timetable says what should happen; the live data says what is happening (a late tram makes the timetable's trip late).
+        var live = liveDelays is null ? itineraries : LiveAdjuster.Apply(itineraries, liveDelays);
+
+        var buffer = Duration.FromMinutes(settings.BufferMinutes);
+        var options = LeaveTimeCalculator.Rank(live, buffer, arriveBy, notBefore: notBefore);
+        var late = options.Count == 0 && live.Count > 0
+            ? LeaveTimeCalculator.EarliestArrival(live, buffer, arriveBy, notBefore)
+            : null;
+        return new PlanOutcome.Planned(evt, origin, arriveBy, options, chain, late);
     }
 
     /// <summary>
@@ -105,7 +124,8 @@ internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner pla
                 new GeoPoint(planned.Event.Place.Latitude, planned.Event.Place.Longitude),
                 earliest, MaxItineraries: 5), ct);
 
-            return later
+            IReadOnlyList<Itinerary> adjusted = liveDelays is null ? later : LiveAdjuster.Apply(later, liveDelays);
+            return adjusted
                 .Select(i => (Itinerary: i, Ride: i.Legs.FirstOrDefault(l => l.IsTransit)))
                 .Where(x => x.Ride is not null && x.Ride.Start > chosenRide.Start)
                 .OrderBy(x => x.Ride!.Start)

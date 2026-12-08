@@ -53,6 +53,7 @@ public sealed class LateNotApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseEnvironment("Development"); // applies the Schedule migrations on startup
         builder.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
         builder.UseSetting("CalendarSync:Enabled", "false"); // tests drive syncs explicitly
+        builder.UseSetting("Live:Enabled", "false"); // tests must never call the real feeds
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<ICurrentUser>();

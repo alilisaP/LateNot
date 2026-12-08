@@ -68,6 +68,49 @@ namespace LateNot.Notifications.Infrastructure.Migrations
                     b.ToTable("notification_log", "notifications");
                 });
 
+            modelBuilder.Entity("LateNot.Notifications.Domain.PlanNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant?>("LastNoticeAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Late")
+                        .HasColumnType("boolean");
+
+                    b.Property<Instant>("LeaveAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Notices")
+                        .HasColumnType("integer");
+
+                    b.Property<Instant>("OccurrenceStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "EventId", "OccurrenceStart")
+                        .IsUnique();
+
+                    b.ToTable("plan_notices", "notifications");
+                });
+
             modelBuilder.Entity("LateNot.Notifications.Domain.TelegramLink", b =>
                 {
                     b.Property<Guid>("Id")

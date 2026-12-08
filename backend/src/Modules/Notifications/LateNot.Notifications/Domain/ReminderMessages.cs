@@ -56,6 +56,77 @@ public static class ReminderMessages
         return message;
     }
 
+    /// <summary>
+    /// The "changed plan" message. <paramref name="info"/> is the new plan (for <see cref="PlanChangeKind.CannotMakeIt"/> the soonest,
+    /// late one). Says what changed and why (which vehicle runs late), then the full new route.
+    /// </summary>
+    public static string FormatChange(PlanChange change, LeaveInfo info, Instant now)
+    {
+        var zone = ZoneOf(info.TimeZoneId);
+        var leaveAt = Time(info.LeaveAt, zone);
+        var was = Time(change.Previous.LeaveAt, zone);
+        var beThere = $"Be at {info.DestinationName} by {Time(info.ArriveBy, zone)}.";
+        var why = DelayReasons(info);
+
+        var lines = new List<string>();
+        switch (change.Kind)
+        {
+            case PlanChangeKind.LeaveTimeMoved:
+                var shift = (int)Math.Round((info.LeaveAt - change.Previous.LeaveAt).TotalMinutes);
+                lines.Add($"Plan changed: {info.EventTitle}");
+                lines.Add($"Leave at {leaveAt} instead of {was} ({Math.Abs(shift)} min {(shift > 0 ? "later" : "earlier")}).");
+                if (why is not null) lines.Add(why);
+                lines.Add(beThere);
+                break;
+
+            case PlanChangeKind.RouteChanged:
+                lines.Add($"Plan changed: {info.EventTitle}");
+                if (why is not null) lines.Add(why);
+                lines.Add($"Take {Vehicles(info)} instead. Leave at {leaveAt} (was {was}).");
+                lines.Add(beThere);
+                break;
+
+            case PlanChangeKind.CannotMakeIt:
+                var late = Math.Max(1, (int)Math.Ceiling((info.ArrivesAt - info.ArriveBy).TotalMinutes));
+                lines.Add($"Heads-up: you will be late for {info.EventTitle}");
+                lines.Add($"With the current delays the best journey arrives {Time(info.ArrivesAt, zone)}, {late} min after {Time(info.ArriveBy, zone)}.");
+                if (why is not null) lines.Add(why);
+                lines.Add($"Best option: leave at {leaveAt}.");
+                break;
+
+            case PlanChangeKind.BackOnTrack:
+                lines.Add($"Back on track: {info.EventTitle}");
+                lines.Add($"A journey arrives in time again. Leave at {leaveAt}.");
+                lines.Add(beThere);
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(change));
+        }
+
+        if (info.Chain is { } chain)
+            lines.Add($"From {info.OriginName}, after {chain.PreviousTitle} (ends {Time(chain.EndsAt, zone)}).");
+
+        return $"{string.Join('\n', lines)}\n\n{Steps(info, zone)}";
+    }
+
+    /// <summary>"Tram 17 is running 8 min late." for every ride that is at least a minute behind; null when none is.</summary>
+    private static string? DelayReasons(LeaveInfo info)
+    {
+        var late = info.Steps
+            .Where(s => !s.IsWalk && s.Delay >= Duration.FromMinutes(1))
+            .Select(s => $"{VehicleName(s.Mode)} {s.Line} is running {(int)Math.Round(s.Delay.TotalMinutes)} min late.")
+            .ToList();
+        return late.Count == 0 ? null : string.Join(' ', late);
+    }
+
+    /// <summary>"Bus 160" or "Tram 17 → Bus 160".</summary>
+    private static string Vehicles(LeaveInfo info)
+    {
+        var rides = info.Steps.Where(s => !s.IsWalk).Select(r => $"{VehicleName(r.Mode)} {r.Line}").ToList();
+        return rides.Count == 0 ? "the walk" : string.Join(" → ", rides);
+    }
+
     /// <summary>The ranked journeys for one event (as returned by the planner, recommended first), for the /options command.</summary>
     public static string FormatOptions(IReadOnlyList<LeaveInfo> options)
     {
@@ -135,7 +206,8 @@ public static class ReminderMessages
             }
 
             var towards = step.Headsign is null ? "" : $" towards {step.Headsign}";
-            lines.Add($"• {VehicleName(step.Mode)} {step.Line}{towards}, departs {Time(step.Start, zone)}");
+            var behind = step.Delay >= Duration.FromMinutes(1) ? $" (+{(int)Math.Round(step.Delay.TotalMinutes)} min late)" : "";
+            lines.Add($"• {VehicleName(step.Mode)} {step.Line}{towards}, departs {Time(step.Start, zone)}{behind}");
             lines.Add($"• Get off at {step.To} ({Time(step.End, zone)})");
         }
 

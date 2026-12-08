@@ -68,6 +68,18 @@ public static class LeaveTimeCalculator
         Rank(itineraries, buffer, arriveBy, tolerance, notBefore).FirstOrDefault();
 
     /// <summary>
+    /// When nothing arrives in time (e.g. every option is late after real-time delays): the plan that still gets there soonest,
+    /// among those that can be started at all (see <paramref name="notBefore"/>). Null when there is none.
+    /// </summary>
+    public static LeavePlan? EarliestArrival(IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Instant? notBefore = null) =>
+        itineraries
+            .Select(i => Calculate(i, buffer, arriveBy, notBefore))
+            .Where(p => notBefore is not { } floor || p.FirstDeparture - p.WalkToStop >= floor)
+            .OrderBy(p => p.Itinerary.End)
+            .ThenBy(p => p.Itinerary.Transfers)
+            .FirstOrDefault();
+
+    /// <summary>
     /// Every itinerary that arrives by <paramref name="arriveBy"/>, best first.
     /// The recommendation is chosen among the trips whose leave time is within <paramref name="tolerance"/> of the
     /// latest one: fewest transfers, then most slack (a safer arrival), then least walking. Leaving a few minutes

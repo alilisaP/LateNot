@@ -6,7 +6,7 @@ public enum ReminderStage
     /// <summary>The evening before: "tomorrow you leave at 08:15 for PJATK".</summary>
     EveningBefore = 1,
 
-    /// <summary>A heads-up shortly before it is time to go.</summary>
+    /// <summary>A heads-up sho rtly before it is time to go.</summary>
     LeavingSoon = 2,
 
     /// <summary>It is time to walk out of the door.</summary>
