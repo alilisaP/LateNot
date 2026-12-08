@@ -41,6 +41,12 @@ describe('apiFetch', () => {
     await expect(apiFetch('/events')).rejects.toMatchObject({ name: 'ApiError', status: 400, message: 'Title is required.' })
   })
 
+  it('shows what is wrong with the form when the server lists validation errors', async () => {
+    respond(JSON.stringify({ title: 'One or more validation errors occurred.', errors: { End: ['End must be after Start.'] } }), { status: 400 })
+
+    await expect(apiFetch('/events')).rejects.toMatchObject({ status: 400, message: 'End must be after Start.' })
+  })
+
   it('falls back to the title, then the status text, when the error has no detail', async () => {
     respond(JSON.stringify({ title: 'Not Found' }), { status: 404 })
     await expect(apiFetch('/x')).rejects.toMatchObject({ message: 'Not Found' })

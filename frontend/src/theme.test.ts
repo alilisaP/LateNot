@@ -67,6 +67,10 @@ describe('theme', () => {
     expect(contrast(white, t.terracotta)).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('keeps white text readable on the delete button (brick)', () => {
+    expect(contrast(white, t.brick)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('keeps the selected chip readable (white on terracotta)', () => {
     expect(contrast(white, t.terracotta)).toBeGreaterThanOrEqual(4.5)
   })

@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
+import { CalendarImportPage } from './pages/CalendarImportPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { DesignPage } from './pages/DesignPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -14,6 +15,7 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route index element={<TodayPage />} />
         <Route path="calendar" element={<CalendarPage />} />
+        <Route path="calendar/import" element={<CalendarImportPage />} />
         <Route path="places" element={<PlacesPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="route" element={<RoutePage />} />

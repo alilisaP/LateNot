@@ -31,6 +31,14 @@ describe('navigation', () => {
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
   })
 
+  it('keeps the Calendar tab marked on the import screen, which belongs to it', () => {
+    stubHealth(true)
+    renderApp(<App />, { route: '/calendar/import' })
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Import' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('the centre button opens the route screen', async () => {
     stubHealth(true)
     renderApp(<App />)

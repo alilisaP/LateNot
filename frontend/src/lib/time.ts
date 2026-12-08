@@ -44,3 +44,13 @@ export function inText(minutes: number): string {
   const rest = minutes % 60
   return rest === 0 ? `in ${hours} h` : `in ${hours} h ${rest} min`
 }
+
+/** "just now", "12 min ago", "3 h ago", or "2 days ago": how long ago something happened. */
+export function agoText(from: Date, now: Date): string {
+  const minutes = Math.max(0, minutesBetween(from, now))
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`
+  const days = Math.floor(minutes / (24 * 60))
+  return days === 1 ? 'yesterday' : `${days} days ago`
+}

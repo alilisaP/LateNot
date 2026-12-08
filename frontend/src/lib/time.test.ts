@@ -1,4 +1,4 @@
-import { formatDay, greetingFor, hourIn } from './time'
+import { agoText, formatDay, greetingFor, hourIn } from './time'
 
 // 2026-12-08 is in winter: Warsaw is UTC+1.
 const at = (utc: string) => new Date(`2026-12-08T${utc}:00Z`)
@@ -37,5 +37,26 @@ describe('formatDay', () => {
 
   it('shows the Warsaw day, not the UTC day', () => {
     expect(formatDay(at('23:30'))).toBe('Wednesday, 9 December')
+  })
+})
+
+describe('agoText', () => {
+  const now = new Date('2026-12-08T12:00:00Z')
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000)
+
+  it.each([
+    [0, 'just now'],
+    [1, '1 min ago'],
+    [59, '59 min ago'],
+    [60, '1 h ago'],
+    [180, '3 h ago'],
+    [24 * 60, 'yesterday'],
+    [3 * 24 * 60, '3 days ago'],
+  ])('%i minutes ago reads "%s"', (minutes, text) => {
+    expect(agoText(ago(minutes), now)).toBe(text)
+  })
+
+  it('treats a time slightly in the future (a clock a little off) as just now', () => {
+    expect(agoText(new Date(now.getTime() + 30_000), now)).toBe('just now')
   })
 })

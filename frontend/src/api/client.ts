@@ -16,11 +16,12 @@ export class ApiError extends Error {
   }
 }
 
-/** The API reports errors as RFC 7807 problem details; show their text when there is some. */
+/** The API reports errors as RFC 7807 problem details; show their text when there is some, and the first thing wrong with a form. */
 async function messageOf(res: Response): Promise<string> {
   try {
-    const problem = (await res.json()) as { detail?: string; title?: string }
-    return problem.detail ?? problem.title ?? res.statusText
+    const problem = (await res.json()) as { detail?: string; title?: string; errors?: Record<string, string[]> }
+    const firstValidation = problem.errors ? Object.values(problem.errors).flat()[0] : undefined
+    return firstValidation ?? problem.detail ?? problem.title ?? res.statusText
   } catch {
     return res.statusText || `Request failed (${res.status})`
   }
