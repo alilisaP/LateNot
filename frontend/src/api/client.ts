@@ -1,0 +1,44 @@
+/** Where the API lives. The browser talks to its own origin ("/api"); the dev/preview server (and later the host) forwards it. */
+export const API_BASE: string = import.meta.env.VITE_API_URL ?? '/api'
+
+/** The API answered with an error, or could not be reached at all (status 0). */
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+
+  get isNetworkError(): boolean {
+    return this.status === 0
+  }
+}
+
+/** The API reports errors as RFC 7807 problem details; show their text when there is some. */
+async function messageOf(res: Response): Promise<string> {
+  try {
+    const problem = (await res.json()) as { detail?: string; title?: string }
+    return problem.detail ?? problem.title ?? res.statusText
+  } catch {
+    return res.statusText || `Request failed (${res.status})`
+  }
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers)
+  headers.set('Accept', 'application/json')
+  if (init.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers })
+  } catch {
+    throw new ApiError('Cannot reach the server', 0)
+  }
+
+  if (!res.ok) throw new ApiError(await messageOf(res), res.status)
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
+}

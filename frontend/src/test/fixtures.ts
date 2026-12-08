@@ -1,0 +1,24 @@
+import type { Day, DayEvent, DayPlan } from '../api/today'
+
+/** Tuesday 8 December 2026, 08:52 in Warsaw (UTC+1): the "now" most screen tests run at. */
+export const NOW = '2026-12-08T07:52:00Z'
+
+export function makePlan(overrides: Partial<DayPlan> = {}): DayPlan {
+  return {
+    status: 'onTime', originName: 'Home', leaveAt: '2026-12-08T09:15:00+01:00', arriveBy: '2026-12-08T10:05:00+01:00',
+    arrivesAt: '2026-12-08T09:55:00+01:00', delayMinutes: 0, lateByMinutes: 0, walkMinutes: 10, transfers: 0,
+    rides: [{ mode: 'Tram', line: '17', from: 'Stawki', departs: '2026-12-08T09:30:00+01:00', delayMinutes: 0 }],
+    chain: null, alerts: [], ...overrides,
+  }
+}
+
+export function makeEvent(overrides: Partial<DayEvent> = {}): DayEvent {
+  return {
+    eventId: 'e1', title: 'Lecture', start: '2026-12-08T10:15:00+01:00', end: '2026-12-08T11:45:00+01:00',
+    place: { id: 'p1', name: 'PJATK' }, state: 'upcoming', plan: makePlan(), ...overrides,
+  }
+}
+
+export function makeDay(events: DayEvent[] = [makeEvent()]): Day {
+  return { date: '2026-12-08', timeZone: 'Europe/Warsaw', now: '2026-12-08T08:52:00+01:00', events }
+}
