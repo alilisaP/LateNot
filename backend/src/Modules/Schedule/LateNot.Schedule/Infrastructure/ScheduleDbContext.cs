@@ -12,6 +12,7 @@ public class ScheduleDbContext(DbContextOptions<ScheduleDbContext> options, ICur
     public DbSet<Place> Places => Set<Place>();
     public DbSet<Event> Events => Set<Event>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+    public DbSet<CalendarSource> CalendarSources => Set<CalendarSource>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +23,7 @@ public class ScheduleDbContext(DbContextOptions<ScheduleDbContext> options, ICur
         // Evaluated per context instance, so each request/job only sees its own user's rows.
         modelBuilder.Entity<Place>().HasQueryFilter(p => p.OwnerId == currentUser.UserId);
         modelBuilder.Entity<Event>().HasQueryFilter(e => e.OwnerId == currentUser.UserId);
+        modelBuilder.Entity<CalendarSource>().HasQueryFilter(s => s.OwnerId == currentUser.UserId);
         modelBuilder.Entity<UserSettings>().HasQueryFilter(s => s.OwnerId == currentUser.UserId);
     }
 }

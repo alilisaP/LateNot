@@ -16,7 +16,8 @@ public sealed record AddEventRequest(
     DateTimeOffset End,
     string TimeZoneId,
     int ArriveEarlyMinutes = 0,
-    string? Notes = null);
+    string? Notes = null,
+    string? RecurrenceRule = null);
 
 internal sealed class AddEventValidator : AbstractValidator<AddEventRequest>
 {
@@ -30,6 +31,10 @@ internal sealed class AddEventValidator : AbstractValidator<AddEventRequest>
             .WithMessage("Unknown time zone. Use an IANA id such as 'Europe/Warsaw'.");
         RuleFor(x => x.ArriveEarlyMinutes).InclusiveBetween(0, 240);
         RuleFor(x => x.Notes).MaximumLength(2000);
+        RuleFor(x => x.RecurrenceRule).MaximumLength(500)
+            .Must(r => OccurrenceExpander.Validate(r!.Trim().StartsWith("RRULE:", StringComparison.OrdinalIgnoreCase) ? r.Trim()[6..] : r) is null)
+            .WithMessage("Invalid recurrence rule. Use an iCalendar RRULE such as 'FREQ=WEEKLY;BYDAY=MO,WE' (daily or less frequent).")
+            .When(x => !string.IsNullOrWhiteSpace(x.RecurrenceRule));
     }
 }
 
@@ -50,7 +55,7 @@ internal static class AddEventEndpoint
         var evt = new Event(
             request.Title, place.Id,
             Instant.FromDateTimeOffset(request.Start), Instant.FromDateTimeOffset(request.End),
-            request.TimeZoneId, request.ArriveEarlyMinutes, request.Notes);
+            request.TimeZoneId, request.ArriveEarlyMinutes, request.Notes, request.RecurrenceRule);
         db.Events.Add(evt);
         await db.SaveChangesAsync(ct);
 

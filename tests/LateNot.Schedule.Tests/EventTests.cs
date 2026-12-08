@@ -40,4 +40,28 @@ public class EventTests
     [InlineData(241)]
     public void Rejects_out_of_range_arrive_early(int minutes)
         => Assert.Throws<ArgumentOutOfRangeException>(() => new Event("x", Guid.NewGuid(), Start, End, "Europe/Warsaw", minutes));
+
+    [Fact]
+    public void Recurrence_rule_is_normalised_and_exposes_occurrences()
+    {
+        var evt = new Event("Lecture", Guid.NewGuid(), Start, End, "Europe/Warsaw", recurrenceRule: " RRULE:FREQ=DAILY;COUNT=3 ");
+
+        Assert.True(evt.IsRecurring);
+        Assert.Equal("FREQ=DAILY;COUNT=3", evt.RecurrenceRule);
+        Assert.Equal(3, evt.OccurrencesBetween(Start, Start + Duration.FromDays(30)).Count);
+    }
+
+    [Fact]
+    public void A_plain_event_is_not_recurring_and_can_be_made_to_stop_recurring()
+    {
+        var evt = new Event("Lecture", Guid.NewGuid(), Start, End, "Europe/Warsaw", recurrenceRule: "FREQ=DAILY");
+        evt.Recur(null);
+
+        Assert.False(evt.IsRecurring);
+        Assert.Single(evt.OccurrencesBetween(Start, Start + Duration.FromDays(30)));
+    }
+
+    [Fact]
+    public void Rejects_an_invalid_recurrence_rule()
+        => Assert.Throws<ArgumentException>(() => new Event("x", Guid.NewGuid(), Start, End, "Europe/Warsaw", recurrenceRule: "FREQ=HOURLY"));
 }

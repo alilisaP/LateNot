@@ -1,0 +1,57 @@
+using NodaTime;
+
+namespace LateNot.Planning.Contracts;
+
+/// <summary>When the current user must leave for an event, as other modules (reminders) need to know it.</summary>
+public interface ILeavePlanProvider
+{
+    /// <summary>
+    /// Plans one occurrence of the event (identified by its start, as given by <c>IScheduleReader</c>) from the user's
+    /// default origin. Returns null when there is nothing to tell:
+    /// no origin is set, the event is unknown, or no journey arrives in time.
+    /// Throws <see cref="LeavePlanUnavailableException"/> when planning failed temporarily (e.g. OpenTripPlanner is down).
+    /// </summary>
+    Task<LeaveInfo?> GetLeaveInfoAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
+
+    /// <summary>
+    /// Every journey that gets the user there in time, recommended one first (same ranking as <see cref="GetLeaveInfoAsync"/>).
+    /// Empty when there is nothing to tell. Throws <see cref="LeavePlanUnavailableException"/> on a temporary failure.
+    /// </summary>
+    Task<IReadOnlyList<LeaveInfo>> GetOptionsAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
+}
+
+/// <param name="TimeZoneId">IANA zone of the event, for showing times to the user.</param>
+/// <param name="EventStart">When the event itself starts (ArriveBy is earlier when the event has an arrive-early margin).</param>
+/// <param name="Steps">The whole journey in order: walks and rides, including transfers.</param>
+/// <param name="Chain">Set when the journey starts at the previous event's place instead of the default origin.</param>
+/// <param name="Fallback">What to take if the first vehicle is missed; null when unknown or not applicable (walk-only trips).</param>
+public sealed record LeaveInfo(
+    Guid EventId,
+    string EventTitle,
+    string OriginName,
+    string DestinationName,
+    string TimeZoneId,
+    Instant LeaveAt,
+    Instant EventStart,
+    Instant ArriveBy,
+    Instant ArrivesAt,
+    IReadOnlyList<LeaveStep> Steps,
+    LeaveFallback? Fallback = null,
+    LeaveChain? Chain = null);
+
+/// <summary>The event the user is coming from, when journeys are chained, and when it ends.</summary>
+public sealed record LeaveChain(string PreviousTitle, Instant EndsAt);
+
+/// <summary>The next trip after the planned one: its first ride and when it gets you there (possibly after the deadline).</summary>
+public sealed record LeaveFallback(LeaveStep FirstRide, Instant ArrivesAt);
+
+/// <summary>One leg of the journey. For a ride, <see cref="From"/> is the boarding stop and <see cref="To"/> where to get off.</summary>
+/// <param name="Mode">Walk, Tram, Bus, Subway, Rail or Other.</param>
+/// <param name="Line">Route number such as "33" or "M1"; null for walks.</param>
+/// <param name="Headsign">The vehicle's direction (its terminus), shown on the vehicle and stop display; null for walks.</param>
+public sealed record LeaveStep(string Mode, string? Line, string? Headsign, string From, string To, Instant Start, Instant End)
+{
+    public bool IsWalk => Mode == "Walk";
+}
+
+public sealed class LeavePlanUnavailableException(string message, Exception? inner = null) : Exception(message, inner);

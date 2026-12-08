@@ -14,41 +14,75 @@ internal abstract record PlanOutcome
     /// <summary>No explicit origin was given and the user has no default origin.</summary>
     public sealed record NoOrigin : PlanOutcome;
 
+    /// <param name="Chain">Set when the journey starts where the previous event was instead of the default origin.</param>
     /// <param name="Options">Every itinerary that arrives in time, recommended first. Empty when none does.</param>
     public sealed record Planned(
-        EventForPlanning Event, PlaceInfo Origin, Instant ArriveBy, IReadOnlyList<LeavePlan> Options) : PlanOutcome
+        EventForPlanning Event, PlaceInfo Origin, Instant ArriveBy, IReadOnlyList<LeavePlan> Options, ChainLink? Chain = null)
+        : PlanOutcome
     {
         /// <summary>The recommended plan; null when no itinerary arrives in time.</summary>
         public LeavePlan? Leave => Options.Count == 0 ? null : Options[0];
     }
 }
 
+/// <summary>The previous event a journey is chained from. <paramref name="StayPut"/>: it was at the same place, so there is nowhere to travel.</summary>
+internal sealed record ChainLink(string PreviousTitle, Instant EndsAt, bool StayPut);
+
 /// <summary>Works out when to leave for an event: resolves the origin, plans arrive-by, picks the best itinerary.</summary>
 internal sealed class EventPlanner(IScheduleReader schedule, IJourneyPlanner planner, ILogger<EventPlanner>? logger = null)
 {
-    public async Task<PlanOutcome> PlanAsync(Guid eventId, Guid? fromPlaceId, CancellationToken ct = default)
+    /// <summary>
+    /// An event that ends no more than this long before the next one starts counts as "back to back": the user goes
+    /// straight from one to the other instead of from home.
+    /// </summary>
+    public static readonly Duration ChainWindow = Duration.FromMinutes(60);
+
+    /// <param name="occurrenceStart">Which occurrence of a recurring event; omitted, the next one (or the only one).</param>
+    public async Task<PlanOutcome> PlanAsync(
+        Guid eventId, Guid? fromPlaceId, Instant? occurrenceStart = null, CancellationToken ct = default)
     {
-        var evt = await schedule.GetEventAsync(eventId, ct);
+        var evt = await schedule.GetEventAsync(eventId, occurrenceStart, ct);
         if (evt is null) return new PlanOutcome.EventNotFound();
 
         var settings = await schedule.GetSettingsAsync(ct);
 
-        // Explicit origin wins; otherwise fall back to the user's default.
-        var originId = fromPlaceId ?? settings.DefaultOriginPlaceId;
-        if (originId is null) return new PlanOutcome.NoOrigin();
+        // Explicit origin wins. Otherwise, coming straight from another event means starting where that was,
+        // and failing that the user's default origin.
+        PlaceInfo origin;
+        ChainLink? chain = null;
+        Instant? notBefore = null;
+        var preceding = fromPlaceId is null
+            ? await schedule.GetPrecedingEventAsync(evt.StartUtc, ChainWindow, ct)
+            : null;
 
-        var origin = await schedule.GetPlaceAsync(originId.Value, ct);
-        if (origin is null)
-            return fromPlaceId is not null ? new PlanOutcome.OriginNotFound() : new PlanOutcome.NoOrigin();
+        if (preceding is not null)
+        {
+            origin = preceding.Place;
+            notBefore = preceding.EndUtc;
+            chain = new ChainLink(preceding.Title, preceding.EndUtc, StayPut: preceding.Place.Id == evt.Place.Id);
+        }
+        else
+        {
+            var originId = fromPlaceId ?? settings.DefaultOriginPlaceId;
+            if (originId is null) return new PlanOutcome.NoOrigin();
+
+            var found = await schedule.GetPlaceAsync(originId.Value, ct);
+            if (found is null)
+                return fromPlaceId is not null ? new PlanOutcome.OriginNotFound() : new PlanOutcome.NoOrigin();
+            origin = found;
+        }
 
         var arriveBy = evt.StartUtc - Duration.FromMinutes(evt.ArriveEarlyMinutes);
+        if (chain is { StayPut: true })
+            return new PlanOutcome.Planned(evt, origin, arriveBy, [], chain);
+
         var itineraries = await planner.PlanArriveByAsync(new JourneyRequest(
             new GeoPoint(origin.Latitude, origin.Longitude),
             new GeoPoint(evt.Place.Latitude, evt.Place.Longitude),
             arriveBy, MaxItineraries: 5), ct);
 
-        var options = LeaveTimeCalculator.Rank(itineraries, Duration.FromMinutes(settings.BufferMinutes), arriveBy);
-        return new PlanOutcome.Planned(evt, origin, arriveBy, options);
+        var options = LeaveTimeCalculator.Rank(itineraries, Duration.FromMinutes(settings.BufferMinutes), arriveBy, notBefore: notBefore);
+        return new PlanOutcome.Planned(evt, origin, arriveBy, options, chain);
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using LateNot.Schedule.Domain;
 using LateNot.Schedule.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -26,10 +27,22 @@ internal static class ListEventsEndpoint
 
         var events = await db.Events.AsNoTracking()
             .Include(e => e.Place)
-            .Where(e => e.StartUtc < toInstant && e.EndUtc > fromInstant)
-            .OrderBy(e => e.StartUtc)
+            // A series can only have occurrences in the window if it began before the window ends.
+            .Where(e => e.StartUtc < toInstant && (e.RecurrenceRule != null || e.EndUtc > fromInstant))
             .ToListAsync(ct);
 
-        return Results.Ok(events.Select(EventResponse.From));
+        var occurrences = events
+            .SelectMany(e => OverlappingOccurrences(e, fromInstant, toInstant).Select(o => EventResponse.From(e, o)))
+            .OrderBy(r => r.StartUtc)
+            .ThenBy(r => r.Title);
+
+        return Results.Ok(occurrences);
+    }
+
+    /// <summary>Occurrences that overlap the window, including one that started before it and is still running.</summary>
+    private static IEnumerable<Occurrence> OverlappingOccurrences(Event e, Instant from, Instant to)
+    {
+        var length = e.EndUtc - e.StartUtc;
+        return e.OccurrencesBetween(from - length, to).Where(o => o.End > from);
     }
 }

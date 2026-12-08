@@ -110,6 +110,99 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
     }
 
     [Fact]
+    public async Task Plans_the_requested_occurrence_of_a_recurring_event()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        var weekly = await client.PostAsJsonAsync("/events", new AddEventRequest(
+            "Lecture", uni.Id, EventStart, EventStart.AddMinutes(90), "Europe/Warsaw", RecurrenceRule: "FREQ=WEEKLY"));
+        var evt = (await weekly.Content.ReadFromJsonAsync<EventResponse>())!;
+        var nextWeek = EventStart.AddDays(7);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 12, 1, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>(
+            $"/events/{evt.Id}/plan?fromPlaceId={home.Id}&at={Uri.EscapeDataString(nextWeek.UtcDateTime.ToString("O"))}");
+
+        Assert.Equal(nextWeek, plan!.EventStart);
+        Assert.Equal(Instant.FromDateTimeOffset(nextWeek), _planner.LastRequest!.ArriveBy);
+    }
+
+    [Fact]
+    public async Task A_start_that_is_not_an_occurrence_returns_404()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        var evt = await CreateEvent(client, uni.Id);   // one-off
+
+        var response = await client.GetAsync(
+            $"/events/{evt.Id}/plan?fromPlaceId={home.Id}&at={Uri.EscapeDataString(EventStart.AddHours(1).UtcDateTime.ToString("O"))}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Plans_from_the_previous_events_place_when_it_ends_shortly_before()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var gym = await CreatePlace(client, "Gym", lat: 52.30);
+        var uni = await CreatePlace(client, "Uni");
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        // The workout ends 08:15Z, exactly one hour (the chaining window) before the 09:15Z lecture.
+        var gymStart = EventStart.AddMinutes(-110);
+        await client.PostAsJsonAsync("/events", new AddEventRequest("Workout", gym.Id, gymStart, gymStart.AddMinutes(50), "Europe/Warsaw"));
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 11, 24, 8, 40))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan");
+
+        Assert.Equal("Gym", plan!.Origin.Name);
+        Assert.Equal(52.30, _planner.LastRequest!.From.Latitude, 6);
+        Assert.Equal("Workout", plan.Chain!.PreviousTitle);
+        Assert.False(plan.Chain.StayPut);
+        Assert.Equal(gymStart.AddMinutes(50), plan.Chain.PreviousEndsAt);
+    }
+
+    [Fact]
+    public async Task Falls_back_to_the_default_origin_when_the_previous_event_is_too_far_back()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var gym = await CreatePlace(client, "Gym", lat: 52.30);
+        var uni = await CreatePlace(client, "Uni");
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        var gymStart = EventStart.AddHours(-4);   // ended about three hours before
+        await client.PostAsJsonAsync("/events", new AddEventRequest("Workout", gym.Id, gymStart, gymStart.AddMinutes(50), "Europe/Warsaw"));
+        var evt = await CreateEvent(client, uni.Id);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 11, 24, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan");
+
+        Assert.Equal("Home", plan!.Origin.Name);
+        Assert.Null(plan.Chain);
+    }
+
+    [Fact]
+    public async Task Two_events_at_the_same_place_need_no_journey()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        var first = EventStart.AddMinutes(-90);
+        await client.PostAsJsonAsync("/events", new AddEventRequest("Lecture 1", uni.Id, first, first.AddMinutes(60), "Europe/Warsaw"));
+        var evt = await CreateEvent(client, uni.Id);   // Lecture, same place, 30 min later
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan");
+
+        Assert.Null(plan!.Leave);
+        Assert.True(plan.Chain!.StayPut);
+        Assert.Null(_planner.LastRequest);
+    }
+
+    [Fact]
     public async Task Without_any_origin_returns_422()
     {
         var client = ClientFor(Guid.NewGuid());

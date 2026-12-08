@@ -14,7 +14,12 @@ public sealed record PlanResponse(
     DateTimeOffset ArriveBy,
     PlaceResponse Origin,
     PlaceResponse Destination,
-    LeaveResponse? Leave);
+    LeaveResponse? Leave,
+    ChainResponse? Chain = null);
+
+/// <summary>Present when the journey starts at the previous event instead of the default origin.</summary>
+/// <param name="StayPut">The previous event is at the same place: nothing to travel.</param>
+public sealed record ChainResponse(string PreviousTitle, DateTimeOffset PreviousEndsAt, bool StayPut);
 
 public sealed record PlaceResponse(Guid Id, string Name);
 
@@ -42,12 +47,12 @@ internal static class PlanEventEndpoint
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/events/{id:guid}/plan", Handle);
 
     private static async Task<IResult> Handle(
-        Guid id, Guid? fromPlaceId, EventPlanner planner, CancellationToken ct)
+        Guid id, Guid? fromPlaceId, DateTimeOffset? at, EventPlanner planner, CancellationToken ct)
     {
         PlanOutcome outcome;
         try
         {
-            outcome = await planner.PlanAsync(id, fromPlaceId, ct);
+            outcome = await planner.PlanAsync(id, fromPlaceId, at is { } start ? Instant.FromDateTimeOffset(start) : null, ct);
         }
         catch (JourneyPlanningException)
         {
@@ -74,7 +79,8 @@ internal static class PlanEventEndpoint
             p.Event.Id, p.Event.Title, Local(p.Event.StartUtc, zone), Local(p.ArriveBy, zone),
             new PlaceResponse(p.Origin.Id, p.Origin.Name),
             new PlaceResponse(p.Event.Place.Id, p.Event.Place.Name),
-            p.Leave is null ? null : ToResponse(p.Leave, zone, p.Origin.Name, p.Event.Place.Name));
+            p.Leave is null ? null : ToResponse(p.Leave, zone, p.Origin.Name, p.Event.Place.Name),
+            p.Chain is { } c ? new ChainResponse(c.PreviousTitle, Local(c.EndsAt, zone), c.StayPut) : null);
     }
 
     private static LeaveResponse ToResponse(LeavePlan l, DateTimeZone zone, string originName, string destinationName) => new(

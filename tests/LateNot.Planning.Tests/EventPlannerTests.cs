@@ -186,10 +186,112 @@ public class EventPlannerTests
         Assert.Same(late, planned.Leave!.Itinerary);
     }
 
+    // --- chaining: leaving straight from the previous event ---
+
+    /// <summary>The lecture at Uni ends 08:50; the meeting at Work (09:15, arrive 10 min early) follows.</summary>
+    private static PrecedingEvent Lecture(Instant? ends = null, PlaceInfo? place = null) =>
+        new(Guid.NewGuid(), "Lecture", At(7, 20), ends ?? At(8, 50), place ?? Uni);
+
+    [Fact]
+    public async Task Starts_from_the_previous_events_place_when_it_ends_just_before()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home, Uni) { Preceding = Lecture() };
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 55)));
+        var planned = Assert.IsType<PlanOutcome.Planned>(await Planner(schedule, journeys).PlanAsync(Meeting.Id, null));
+
+        Assert.Equal(Uni.Id, planned.Origin.Id);
+        Assert.Equal(Uni.Latitude, journeys.LastRequest!.From.Latitude);
+        var chain = Assert.IsType<ChainLink>(planned.Chain);
+        Assert.Equal("Lecture", chain.PreviousTitle);
+        Assert.Equal(At(8, 50), chain.EndsAt);
+        Assert.False(chain.StayPut);
+        Assert.Equal(EventPlanner.ChainWindow, schedule.AskedWithin);
+    }
+
+    [Fact]
+    public async Task Does_not_chain_when_nothing_precedes_the_event()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
+        var planned = Assert.IsType<PlanOutcome.Planned>(await Planner(schedule, new FakeJourneyPlanner(BusTrip(At(8, 30)))).PlanAsync(Meeting.Id, null));
+
+        Assert.Equal(Home.Id, planned.Origin.Id);
+        Assert.Null(planned.Chain);
+    }
+
+    [Fact]
+    public async Task An_explicit_origin_beats_chaining()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home, Uni) { Preceding = Lecture() };
+        var planned = Assert.IsType<PlanOutcome.Planned>(
+            await Planner(schedule, new FakeJourneyPlanner(BusTrip(At(8, 30)))).PlanAsync(Meeting.Id, Home.Id));
+
+        Assert.Equal(Home.Id, planned.Origin.Id);
+        Assert.Null(planned.Chain);
+    }
+
+    [Fact]
+    public async Task Chaining_needs_no_default_origin()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(null, 5), Uni) { Preceding = Lecture() };
+
+        var outcome = await Planner(schedule, new FakeJourneyPlanner(BusTrip(At(8, 55)))).PlanAsync(Meeting.Id, null);
+
+        Assert.IsType<PlanOutcome.Planned>(outcome);
+    }
+
+    [Fact]
+    public async Task A_trip_that_would_have_to_start_before_the_previous_event_ends_is_not_offered()
+    {
+        // The bus at 08:30 needs a 10 min walk from 08:20, but the lecture only ends at 08:50.
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Uni) { Preceding = Lecture() };
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 30)), BusTrip(At(8, 58)));
+
+        var planned = Assert.IsType<PlanOutcome.Planned>(await Planner(schedule, journeys).PlanAsync(Meeting.Id, null));
+
+        // 08:58 + 20 min = 09:18 is after the 09:05 deadline, so nothing is feasible.
+        Assert.Empty(planned.Options);
+    }
+
+    [Fact]
+    public async Task The_leave_time_is_never_before_the_previous_event_ends()
+    {
+        // Bus at 09:00 for 20 min arrives 09:20; deadline is 09:05 -> use an event with more room instead.
+        var late = Meeting with { StartUtc = At(9, 40) };            // deadline 09:30
+        var schedule = new FakeSchedule(late, new PlanningSettings(Home.Id, 5), Uni) { Preceding = Lecture() };
+        var journeys = new FakeJourneyPlanner(BusTrip(At(9, 0)));    // walk 08:50-09:00, ride 09:00-09:20
+
+        var planned = Assert.IsType<PlanOutcome.Planned>(await Planner(schedule, journeys).PlanAsync(late.Id, null));
+
+        // 09:00 - 10 min walk - 5 min buffer would be 08:45, but the lecture ends at 08:50.
+        Assert.Equal(At(8, 50), planned.Leave!.LeaveAt);
+    }
+
+    [Fact]
+    public async Task Staying_at_the_same_place_needs_no_journey()
+    {
+        var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home, Work) { Preceding = Lecture(place: Work) };
+        var journeys = new FakeJourneyPlanner(BusTrip(At(8, 30)));
+
+        var planned = Assert.IsType<PlanOutcome.Planned>(await Planner(schedule, journeys).PlanAsync(Meeting.Id, null));
+
+        Assert.True(planned.Chain!.StayPut);
+        Assert.Empty(planned.Options);
+        Assert.Null(journeys.LastRequest);   // OTP was never asked
+    }
+
     private sealed class FakeSchedule(EventForPlanning evt, PlanningSettings settings, params PlaceInfo[] places) : IScheduleReader
     {
-        public Task<EventForPlanning?> GetEventAsync(Guid eventId, CancellationToken ct = default)
-            => Task.FromResult<EventForPlanning?>(eventId == evt.Id ? evt : null);
+        public PrecedingEvent? Preceding { get; set; }
+        public Duration? AskedWithin { get; private set; }
+
+        public Task<PrecedingEvent?> GetPrecedingEventAsync(Instant start, Duration within, CancellationToken ct = default)
+        {
+            AskedWithin = within;
+            return Task.FromResult(Preceding);
+        }
+
+        public Task<EventForPlanning?> GetEventAsync(Guid eventId, Instant? occurrenceStart = null, CancellationToken ct = default)
+            => Task.FromResult<EventForPlanning?>(eventId == evt.Id && (occurrenceStart is null || occurrenceStart == evt.StartUtc) ? evt : null);
 
         public Task<PlaceInfo?> GetPlaceAsync(Guid placeId, CancellationToken ct = default)
             => Task.FromResult(places.FirstOrDefault(p => p.Id == placeId));

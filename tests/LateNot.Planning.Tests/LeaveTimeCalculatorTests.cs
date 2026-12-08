@@ -231,4 +231,45 @@ public class LeaveTimeCalculatorTests
 
         Assert.Same(withTransfer, chosen!.Itinerary);
     }
+
+    // --- not before: the previous event keeps the user until a certain time ---
+
+    [Fact]
+    public void Leave_time_is_raised_to_the_earliest_possible_moment_to_set_off()
+    {
+        // Walk starts 08:20, buffer 5 -> 08:15; the user is free from 08:18.
+        var plan = LeaveTimeCalculator.Calculate(Standard(), Duration.FromMinutes(5), ArriveBy, notBefore: At(8, 18));
+
+        Assert.Equal(At(8, 18), plan.LeaveAt);
+    }
+
+    [Fact]
+    public void A_floor_earlier_than_the_leave_time_changes_nothing()
+    {
+        var plan = LeaveTimeCalculator.Calculate(Standard(), Duration.FromMinutes(5), ArriveBy, notBefore: At(7, 0));
+
+        Assert.Equal(At(8, 15), plan.LeaveAt);
+    }
+
+    [Fact]
+    public void Rank_drops_trips_whose_walk_would_start_before_the_user_is_free()
+    {
+        var tooEarly = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));   // must start walking 08:20
+        var fine = Trip(0, 10, Walk(At(8, 35), 10), Ride(At(8, 45), 30));       // 08:35
+
+        var ranked = LeaveTimeCalculator.Rank([tooEarly, fine], Duration.Zero, ArriveBy, notBefore: At(8, 30));
+
+        Assert.Same(fine, Assert.Single(ranked).Itinerary);
+    }
+
+    [Fact]
+    public void The_buffer_may_eat_into_the_time_after_the_previous_event_but_the_walk_may_not()
+    {
+        var trip = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));   // walk starts 08:20, leave with buffer 08:15
+
+        var ranked = LeaveTimeCalculator.Rank([trip], Duration.FromMinutes(5), ArriveBy, notBefore: At(8, 20));
+
+        var plan = Assert.Single(ranked);
+        Assert.Equal(At(8, 20), plan.LeaveAt);
+    }
 }

@@ -20,7 +20,11 @@ public sealed record LeavePlan(
 public static class LeaveTimeCalculator
 {
     /// <summary>Leave time for one itinerary. Throws if the buffer is negative.</summary>
-    public static LeavePlan Calculate(Itinerary itinerary, Duration buffer, Instant arriveBy)
+    /// <param name="notBefore">
+    /// The earliest the user can set off (e.g. when the previous event ends). The leave time is never earlier than this;
+    /// whether the itinerary is still possible is decided by <see cref="Rank"/>.
+    /// </param>
+    public static LeavePlan Calculate(Itinerary itinerary, Duration buffer, Instant arriveBy, Instant? notBefore = null)
     {
         if (buffer < Duration.Zero)
             throw new ArgumentOutOfRangeException(nameof(buffer), "Buffer must not be negative.");
@@ -45,7 +49,7 @@ public static class LeaveTimeCalculator
 
         return new LeavePlan(
             itinerary,
-            LeaveAt: firstDeparture - walkToStop - buffer,
+            LeaveAt: Max(firstDeparture - walkToStop - buffer, notBefore),
             FirstDeparture: firstDeparture,
             WalkToStop: walkToStop,
             Buffer: buffer,
@@ -57,9 +61,11 @@ public static class LeaveTimeCalculator
     /// </summary>
     public static readonly Duration DefaultTolerance = Duration.FromMinutes(5);
 
+    private static Instant Max(Instant value, Instant? floor) => floor is { } f && f > value ? f : value;
+
     /// <summary>The recommended itinerary, or null when none arrives in time. See <see cref="Rank"/>.</summary>
-    public static LeavePlan? Choose(IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null) =>
-        Rank(itineraries, buffer, arriveBy, tolerance).FirstOrDefault();
+    public static LeavePlan? Choose(IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null, Instant? notBefore = null) =>
+        Rank(itineraries, buffer, arriveBy, tolerance, notBefore).FirstOrDefault();
 
     /// <summary>
     /// Every itinerary that arrives by <paramref name="arriveBy"/>, best first.
@@ -67,11 +73,17 @@ public static class LeaveTimeCalculator
     /// latest one: fewest transfers, then most slack (a safer arrival), then least walking. Leaving a few minutes
     /// earlier is a fair price for a direct trip or a margin, while a trip that is much earlier is never preferred.
     /// The remaining options follow by latest leave time. Late arrivals are excluded (e.g. after a real-time delay).
+    /// With <paramref name="notBefore"/>, itineraries whose walk to the first stop would have to start before it are
+    /// excluded too: you cannot set off before the previous event ends. The buffer may eat into that time, the walk may not.
     /// </summary>
     public static IReadOnlyList<LeavePlan> Rank(
-        IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null)
+        IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null, Instant? notBefore = null)
     {
-        var plans = itineraries.Where(i => i.End <= arriveBy).Select(i => Calculate(i, buffer, arriveBy)).ToList();
+        var plans = itineraries
+            .Where(i => i.End <= arriveBy)
+            .Select(i => Calculate(i, buffer, arriveBy, notBefore))
+            .Where(p => notBefore is not { } floor || p.FirstDeparture - p.WalkToStop >= floor)
+            .ToList();
         if (plans.Count == 0) return [];
 
         var latest = plans.Max(p => p.LeaveAt);
