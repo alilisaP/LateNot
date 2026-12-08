@@ -78,7 +78,7 @@ internal sealed class ScheduleReader(ScheduleDbContext db, IClock clock) : ISche
     }
 
     private static EventForPlanning ToPlanning(Event e, Occurrence o) =>
-        new(e.Id, e.Title, o.Start, e.TimeZoneId, e.ArriveEarlyMinutes, ToInfo(e.Place));
+        new(e.Id, e.Title, o.Start, e.TimeZoneId, e.ArriveEarlyMinutes, ToInfo(e.Place), o.End);
 
     private static PlaceInfo ToInfo(Place p) => new(p.Id, p.Name, p.Location.Y, p.Location.X);
 }

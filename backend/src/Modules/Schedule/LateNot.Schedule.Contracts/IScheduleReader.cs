@@ -34,8 +34,9 @@ public sealed record PlaceInfo(Guid Id, string Name, double Latitude, double Lon
 /// <summary>One occurrence of an event. <c>(Id, StartUtc)</c> identifies it; a one-off event has exactly one.</summary>
 /// <param name="StartUtc">When this occurrence starts (not the series' first start).</param>
 /// <param name="TimeZoneId">IANA zone the event was entered in; use it to present times to the user.</param>
+/// <param name="EndUtc">When this occurrence ends; null when not known (the planner does not need it, a day view does).</param>
 public sealed record EventForPlanning(
-    Guid Id, string Title, Instant StartUtc, string TimeZoneId, int ArriveEarlyMinutes, PlaceInfo Place);
+    Guid Id, string Title, Instant StartUtc, string TimeZoneId, int ArriveEarlyMinutes, PlaceInfo Place, Instant? EndUtc = null);
 
 /// <summary>An occurrence that finished before another one starts.</summary>
 public sealed record PrecedingEvent(Guid Id, string Title, Instant StartUtc, Instant EndUtc, PlaceInfo Place);
