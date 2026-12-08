@@ -1,4 +1,5 @@
-import type { EventDto, PlaceDto } from '../api/events'
+import type { EventDto } from '../api/events'
+import type { PlaceDto } from '../api/places'
 import type { Day, DayEvent, DayPlan } from '../api/today'
 
 /** Tuesday 8 December 2026, 08:52 in Warsaw (UTC+1): the "now" most screen tests run at. */
@@ -34,7 +35,7 @@ export function makeEventDto(overrides: Partial<EventDto> = {}): EventDto {
 
 export function makePlaces(): PlaceDto[] {
   return [
-    { id: 'p1', name: 'PJATK', latitude: 52.22, longitude: 21.01, address: null },
-    { id: 'p2', name: 'Home', latitude: 52.25, longitude: 20.97, address: null },
+    { id: 'p1', name: 'PJATK', latitude: 52.22, longitude: 21.01, address: null, eventCount: 2 },
+    { id: 'p2', name: 'Home', latitude: 52.25, longitude: 20.97, address: 'Kolska 9B', eventCount: 0 },
   ]
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
-import { useCreateEvent, useEditOccurrence, usePlaces, useUpdateEvent } from '../api/events'
+import { useCreateEvent, useEditOccurrence, useUpdateEvent } from '../api/events'
+import { usePlaces } from '../api/places'
 import { formTitle, initialValues, toInput, validate, type FormMode, type FormValues } from '../lib/eventForm'
 import { repeatLabel, repeatOf, ruleFor, type Repeat } from '../lib/repeat'
 import { Sheet } from './Sheet'

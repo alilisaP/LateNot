@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, vi } from 'vitest'
 import App from './App'
@@ -69,7 +69,7 @@ describe('navigation', () => {
     stubHealth(true)
     renderApp(<App />, { route: '/settings' })
 
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(5) // four tabs and the centre button
+    const bar = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(bar).getAllByRole('link')).toHaveLength(5) // four tabs and the centre button
   })
 })

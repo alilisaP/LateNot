@@ -20,8 +20,6 @@ export type EventDto = {
   sourceId: string | null
 }
 
-export type PlaceDto = { id: string; name: string; latitude: number; longitude: number; address: string | null }
-
 /** What is sent to create or change an event. Times are ISO text with an offset. */
 export type EventInput = {
   title: string
@@ -62,10 +60,6 @@ export function useEvent(id: string | null) {
     queryFn: () => apiFetch<EventDto>(`/events/${id}`),
     enabled: id !== null,
   })
-}
-
-export function usePlaces() {
-  return useQuery({ queryKey: ['places'], queryFn: () => apiFetch<PlaceDto[]>('/places'), staleTime: 5 * 60_000 })
 }
 
 /** After any change, everything that shows events is out of date. */
