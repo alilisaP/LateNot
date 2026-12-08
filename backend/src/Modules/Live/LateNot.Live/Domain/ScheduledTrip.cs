@@ -27,6 +27,9 @@ public sealed class ScheduledTrip(string tripId, string routeId, LocalDate servi
     public LocalDate ServiceDate { get; } = serviceDate;
     public int StopCount => times.Length;
 
+    /// <summary>The trips with the same key are run by the same vehicle, in order of departure (see <see cref="Domain.TripId.BlockKey"/>).</summary>
+    public string BlockKey { get; } = tripId.Contains(':') ? tripId[..tripId.LastIndexOf(':')] : tripId;
+
     public ScheduledStop StopAt(int i)
     {
         var t = times[i];

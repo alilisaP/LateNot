@@ -12,6 +12,13 @@ public sealed class ScheduleIndex(IReadOnlyDictionary<string, ScheduledTrip> tri
 {
     public static readonly ScheduleIndex Empty = new(new Dictionary<string, ScheduledTrip>(), [], Instant.FromUnixTimeSeconds(0));
 
+    private readonly Dictionary<string, ScheduledTrip[]> _blocks = trips.Values
+        .GroupBy(t => t.BlockKey)
+        .ToDictionary(g => g.Key, g => g.OrderBy(t => t.FirstDeparture).ToArray());
+
+    /// <summary>The trips one vehicle runs in a day, in order (empty for an unknown key). See <see cref="TripId.BlockKey"/>.</summary>
+    public IReadOnlyList<ScheduledTrip> Block(string blockKey) => _blocks.GetValueOrDefault(blockKey) ?? [];
+
     public int TripCount => trips.Count;
 
     /// <summary>The dates that actually have trips in the loaded file (a stale file lacks the days asked for).</summary>

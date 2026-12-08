@@ -7,6 +7,13 @@ namespace LateNot.Live.Domain;
 /// <summary>The parts of a Warsaw GTFS trip id, <c>2026-12-08:15:PcS:3:1919</c>: service date, line, service, block, start time.</summary>
 public sealed record TripId(string Full, LocalDate ServiceDate, string Route)
 {
+    /// <summary>
+    /// Identifies the vehicle's duty for the day: the trip id without its last part (the start time), i.e. date, line,
+    /// service and block, <c>2026-12-08:15:PcS:3</c>. One vehicle runs all trips of a block one after another, and the feed
+    /// names the vehicle after it (<c>V/15/3</c>), so trips of one block share a vehicle.
+    /// </summary>
+    public string BlockKey => Full[..Full.LastIndexOf(':')];
+
     private static readonly Regex DatePrefix = new(@"\d{4}-\d{2}-\d{2}:", RegexOptions.Compiled);
 
     /// <summary>
