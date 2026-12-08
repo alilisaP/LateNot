@@ -305,6 +305,71 @@ public class NotificationsTests : IClassFixture<LateNotApiFactory>
     }
 
     [Fact]
+    public async Task An_announced_alert_is_remembered_updated_when_edited_and_private_to_the_user()
+    {
+        var user = Guid.NewGuid();
+        var evt = Guid.NewGuid();
+        var start = Instant.FromUtc(2026, 12, 9, 9, 15);
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var store = new EfAlertNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            store.Add(new AlertNotice("A/CHANGE/1", "aaaa", start, evt, start));
+            store.Add(new AlertNotice("A/CHANGE/2", "bbbb", start, evt, start));
+            await store.SaveAsync();
+        });
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var store = new EfAlertNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            var found = await store.GetAsync(["A/CHANGE/1", "A/CHANGE/3"]);
+
+            var notice = Assert.Single(found);
+            Assert.Equal("aaaa", notice.Fingerprint);
+
+            notice.Renotified("cccc", start + Duration.FromHours(1), evt, start);
+            await store.SaveAsync();
+        });
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var found = await new EfAlertNoticeStore(sp.GetRequiredService<NotificationsDbContext>()).GetAsync(["A/CHANGE/1"]);
+            Assert.Equal("cccc", Assert.Single(found).Fingerprint);
+        });
+
+        // Another user has been told nothing about the same alert.
+        await _baseFactory.RunAsUserAsync(Guid.NewGuid(), async sp =>
+        {
+            var found = await new EfAlertNoticeStore(sp.GetRequiredService<NotificationsDbContext>()).GetAsync(["A/CHANGE/1"]);
+            Assert.Empty(found);
+        });
+    }
+
+    [Fact]
+    public async Task Announcing_the_same_alert_twice_is_dropped_not_fatal()
+    {
+        var user = Guid.NewGuid();
+        var evt = Guid.NewGuid();
+        var start = Instant.FromUtc(2026, 12, 9, 9, 15);
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var store = new EfAlertNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            store.Add(new AlertNotice("A/CHANGE/1", "aaaa", start, evt, start));
+            await store.SaveAsync();
+        });
+
+        await _baseFactory.RunAsUserAsync(user, async sp =>
+        {
+            var store = new EfAlertNoticeStore(sp.GetRequiredService<NotificationsDbContext>());
+            store.Add(new AlertNotice("A/CHANGE/1", "zzzz", start, evt, start));
+            await store.SaveAsync(); // the unique index fires; this must not throw
+
+            Assert.Equal("aaaa", Assert.Single(await store.GetAsync(["A/CHANGE/1"])).Fingerprint);
+        });
+    }
+
+    [Fact]
     public async Task A_reminder_logged_before_recurrence_existed_counts_for_the_events_only_occurrence()
     {
         var user = Guid.NewGuid();

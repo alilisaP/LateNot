@@ -110,6 +110,29 @@ public static class ReminderMessages
         return $"{string.Join('\n', lines)}\n\n{Steps(info, zone)}";
     }
 
+    /// <summary>
+    /// Service notices that mention the lines of the planned journey: one bullet per notice with the user's own vehicles
+    /// first ("Bus 127"), then the notice's title. Titles only, the full texts are pages long. More than
+    /// <paramref name="maxListed"/> are summed up.
+    /// </summary>
+    public static string FormatAlerts(IReadOnlyList<LateNot.Live.Contracts.LineAlert> alerts, LeaveInfo info, int maxListed)
+    {
+        var zone = ZoneOf(info.TimeZoneId);
+        var label = info.Steps
+            .Where(s => !s.IsWalk && s.Line is not null)
+            .GroupBy(s => s.Line!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => $"{VehicleName(g.First().Mode)} {g.Key}", StringComparer.OrdinalIgnoreCase);
+
+        var lines = new List<string>
+        {
+            $"{(alerts.Count == 1 ? "Service notice" : "Service notices")} for your trip: {info.EventTitle} (leave {Time(info.LeaveAt, zone)})",
+        };
+        foreach (var alert in alerts.Take(maxListed))
+            lines.Add($"• {string.Join(", ", alert.Lines.Select(l => label.GetValueOrDefault(l, l)))}: {alert.Header}");
+        if (alerts.Count > maxListed) lines.Add($"+{alerts.Count - maxListed} more on your lines.");
+        return string.Join('\n', lines);
+    }
+
     /// <summary>"Tram 17 is running 8 min late." for every ride that is at least a minute behind; null when none is.</summary>
     private static string? DelayReasons(LeaveInfo info)
     {

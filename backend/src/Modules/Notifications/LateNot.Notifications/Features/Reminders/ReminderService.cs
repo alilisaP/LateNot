@@ -16,6 +16,7 @@ internal sealed class ReminderService(
     INotificationChannel channel,
     IReminderLog log,
     IPlanNoticeStore notices,
+    AlertNotifier alertNotifier,
     LeaveInfoCache cache,
     IClock clock,
     ILogger<ReminderService> logger)
@@ -57,6 +58,9 @@ internal sealed class ReminderService(
             }
 
             sentCount += await WatchAsync(evt, status, alreadySent, now, ct);
+
+            // Service alerts about the lines this journey uses (detours, stop closures); each is announced once.
+            if ((status.OnTime ?? status.Late) is { } plan && await alertNotifier.NotifyAsync(evt, plan, now, ct)) sentCount++;
         }
 
         return sentCount;

@@ -52,6 +52,10 @@ public sealed record ServiceAlert(
     public bool IsActiveAt(Instant now) =>
         ActivePeriods.Count == 0 || ActivePeriods.Any(p => (p.Start is null || p.Start <= now) && (p.End is null || now < p.End));
 
+    /// <summary>Whether the alert applies at any moment of [<paramref name="from"/>, <paramref name="to"/>].</summary>
+    public bool IsActiveDuring(Instant from, Instant to) =>
+        ActivePeriods.Count == 0 || ActivePeriods.Any(p => (p.Start is null || p.Start <= to) && (p.End is null || from < p.End));
+
     /// <summary>Whether the alert mentions any of the given routes, stops or trips.</summary>
     public bool Affects(IReadOnlySet<string> routeIds, IReadOnlySet<string> stopIds, IReadOnlySet<string> tripIds) =>
         RouteIds.Any(routeIds.Contains) || StopIds.Any(stopIds.Contains) || TripIds.Any(tripIds.Contains);

@@ -24,6 +24,7 @@ public static class LiveModule
         services.AddSingleton<ScheduleIndexHolder>();
         services.AddSingleton<TripTracker>();
         services.AddSingleton<ILiveDelays, LiveDelays>();
+        services.AddSingleton<ILiveAlerts, LiveAlerts>();
 
         // Retries, circuit breaker and timeouts come from the standard resilience handler (Polly). The poll interval is
         // 15 s, so keep the whole attempt inside it.

@@ -29,7 +29,9 @@ public partial class ReminderServiceTests
     }
 
     private ReminderService Service() =>
-        new(_schedule, _plans, _channel, _log, _notices, _cache, _clock, NullLogger<ReminderService>.Instance);
+        new(_schedule, _plans, _channel, _log, _notices,
+            new AlertNotifier(_alerts, _alertNotices, _channel, NullLogger<AlertNotifier>.Instance),
+            _cache, _clock, NullLogger<ReminderService>.Instance);
 
     [Fact]
     public async Task Sends_a_due_reminder_and_records_it()

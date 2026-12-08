@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\LateNot.SharedKernel\LateNot.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Live\LateNot.Live.Contracts\LateNot.Live.Contracts.csproj" />
     <ProjectReference Include="..\..\Planning\LateNot.Planning.Contracts\LateNot.Planning.Contracts.csproj" />
     <ProjectReference Include="..\..\Schedule\LateNot.Schedule.Contracts\LateNot.Schedule.Contracts.csproj" />
   </ItemGroup>

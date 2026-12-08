@@ -24,6 +24,42 @@ namespace LateNot.Notifications.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LateNot.Notifications.Domain.AlertNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AlertId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Instant>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Instant>("OccurrenceStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "AlertId")
+                        .IsUnique();
+
+                    b.ToTable("alert_notices", "notifications");
+                });
+
             modelBuilder.Entity("LateNot.Notifications.Domain.NotificationLogEntry", b =>
                 {
                     b.Property<Guid>("Id")

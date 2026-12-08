@@ -30,6 +30,8 @@ public static class NotificationsModule
         services.TryAddSingleton<IClock>(SystemClock.Instance);
         services.AddScoped<IReminderLog, EfReminderLog>();
         services.AddScoped<IPlanNoticeStore, EfPlanNoticeStore>();
+        services.AddScoped<IAlertNoticeStore, EfAlertNoticeStore>();
+        services.AddScoped<AlertNotifier>();
         services.AddScoped<BotCommandHandler>();
         services.AddScoped<ReminderService>();
         services.AddSingleton(new LeaveInfoCache(Duration.FromMinutes(10), nearTtl: Duration.FromSeconds(45)));

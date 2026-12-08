@@ -45,3 +45,16 @@ internal sealed class PlanNoticeConfiguration : IEntityTypeConfiguration<PlanNot
         builder.HasIndex(n => new { n.OwnerId, n.EventId, n.OccurrenceStart }).IsUnique();
     }
 }
+
+internal sealed class AlertNoticeConfiguration : IEntityTypeConfiguration<AlertNotice>
+{
+    public void Configure(EntityTypeBuilder<AlertNotice> builder)
+    {
+        builder.ToTable("alert_notices");
+        builder.HasKey(n => n.Id);
+        builder.Property(n => n.AlertId).HasMaxLength(200).IsRequired();
+        builder.Property(n => n.Fingerprint).HasMaxLength(64).IsRequired();
+        // One announcement per alert per user: alerts stay in the feed for weeks, and a daily trip must not repeat them every day.
+        builder.HasIndex(n => new { n.OwnerId, n.AlertId }).IsUnique();
+    }
+}
