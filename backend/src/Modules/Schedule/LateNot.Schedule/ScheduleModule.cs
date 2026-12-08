@@ -2,6 +2,7 @@ using FluentValidation;
 using LateNot.Schedule.Contracts;
 using LateNot.Schedule.Features.AddEvent;
 using LateNot.Schedule.Features.AddPlace;
+using LateNot.Schedule.Features.EditEvent;
 using LateNot.Schedule.Features.Calendars;
 using LateNot.Schedule.Infrastructure.Calendars;
 using Microsoft.Extensions.Options;
@@ -72,6 +73,7 @@ public static class ScheduleModule
         AddPlaceEndpoint.Map(app);
         ListPlacesEndpoint.Map(app);
         AddEventEndpoint.Map(app);
+        EditEventEndpoints.Map(app);
         ListEventsEndpoint.Map(app);
         SettingsEndpoints.Map(app);
         CalendarEndpoints.Map(app);

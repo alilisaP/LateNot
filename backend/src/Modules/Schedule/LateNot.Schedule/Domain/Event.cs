@@ -87,6 +87,58 @@ public class Event : IOwnedByUser
         return true;
     }
 
+    /// <summary>
+    /// Changes the whole event: a one-off, or every occurrence of a series. Imported events are changed in their calendar, not here.
+    /// Skipped occurrences stay skipped when only the time of day moves (they move with it); when the repeat rule, the time zone
+    /// or the first date change, the skipped dates belonged to the old schedule and are forgotten.
+    /// </summary>
+    public void Update(string title, Guid placeId, Instant startUtc, Instant endUtc, string timeZoneId,
+        int arriveEarlyMinutes, string? notes, string? recurrenceRule)
+    {
+        if (IsImported)
+            throw new InvalidOperationException("An imported event is changed in its calendar; the next sync would undo the change.");
+
+        var oldStart = StartUtc;
+        var oldZone = DateTimeZoneProviders.Tzdb[TimeZoneId];
+        var sameShape = TimeZoneId == timeZoneId && RecurrenceRule == NormalizeRule(recurrenceRule);
+
+        Retitle(title);
+        PlaceId = placeId;
+        Reschedule(startUtc, endUtc, timeZoneId);
+        SetArriveEarly(arriveEarlyMinutes);
+        Notes = notes;
+        Recur(recurrenceRule);
+
+        var zone = DateTimeZoneProviders.Tzdb[timeZoneId];
+        var sameFirstDate = oldStart.InZone(oldZone).Date == startUtc.InZone(zone).Date;
+        if (!sameShape || !sameFirstDate)
+        {
+            ExcludedStarts = [];
+            return;
+        }
+
+        // Only the time of day may have moved: carry each skipped date to the new time.
+        var newTime = startUtc.InZone(zone).TimeOfDay;
+        ExcludedStarts = ExcludedStarts
+            .Select(x => x.InZone(zone).Date.At(newTime).InZoneLeniently(zone).ToInstant())
+            .ToList();
+    }
+
+    /// <summary>
+    /// Makes one occurrence of a series not happen. <paramref name="start"/> must be exactly the start of an occurrence.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The event does not repeat (delete it instead).</exception>
+    /// <exception cref="ArgumentException">That is not an occurrence of this series.</exception>
+    public void ExcludeOccurrence(Instant start)
+    {
+        if (!IsRecurring)
+            throw new InvalidOperationException("A one-off event has no occurrences to skip; delete the event.");
+        if (ExcludedStarts.Contains(start)) return; // already skipped: repeating the request (a retry) changes nothing
+        if (!OccurrencesBetween(start, start + Duration.Epsilon).Any(o => o.Start == start))
+            throw new ArgumentException("That is not an occurrence of this event.", nameof(start));
+        ExcludedStarts.Add(start);
+    }
+
     public void Retitle(string title)
     {
         if (string.IsNullOrWhiteSpace(title))
