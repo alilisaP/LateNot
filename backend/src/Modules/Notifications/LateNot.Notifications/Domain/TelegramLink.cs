@@ -68,6 +68,15 @@ public class TelegramLink : IOwnedByUser
         return true;
     }
 
+    /// <summary>Forgets the chat and any pending code. The bot stops answering that chat until it is linked again.</summary>
+    public void Unlink()
+    {
+        ChatId = null;
+        LinkedAt = null;
+        PendingCode = null;
+        PendingCodeExpiresAt = null;
+    }
+
     /// <summary>True only for the linked chat. Everything else must be ignored by the bot.</summary>
     public bool IsAuthorized(long chatId) => ChatId == chatId;
 }

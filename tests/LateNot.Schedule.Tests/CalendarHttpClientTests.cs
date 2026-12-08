@@ -54,6 +54,59 @@ public class NominatimGeocoderTests
         => Assert.Null(await Geocoder(new StubHandler(_ => Json("""[{"lat":"abc","lon":"def"}]"""))).GeocodeAsync("x"));
 
     [Fact]
+    public async Task Search_returns_the_candidates_with_their_names_and_asks_for_that_many()
+    {
+        var handler = new StubHandler(_ => Json("""
+            [{"lat":"52.2348","lon":"20.9994","display_name":"Warsaw IT School, Twarda, Warszawa","name":"Warsaw IT School"},
+             {"lat":"52.2300","lon":"21.0000","display_name":"18, Twarda, Warszawa","name":""}]
+            """));
+
+        var hits = await Geocoder(handler).SearchAsync("Twarda 18", 5);
+
+        Assert.Equal(2, hits.Count);
+        Assert.Equal(new GeocodedPlace("Warsaw IT School, Twarda, Warszawa", "Warsaw IT School", 52.2348, 20.9994), hits[0]);
+        Assert.Null(hits[1].Name); // an address, not a named place
+        var url = handler.Requests.Single().RequestUri!.AbsoluteUri;
+        Assert.Contains("limit=5", url);
+        Assert.Contains("countrycodes=pl", url);
+        Assert.Contains("q=Twarda%2018", url);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(5, 5)]
+    [InlineData(99, 10)] // the geocoder is never asked for more than ten
+    public async Task Search_keeps_the_number_of_results_asked_for_within_bounds(int asked, int sent)
+    {
+        var handler = new StubHandler(_ => Json("[]"));
+
+        await Geocoder(handler).SearchAsync("x", asked);
+
+        Assert.Contains($"limit={sent}", handler.Requests.Single().RequestUri!.AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task Search_skips_candidates_with_unreadable_coordinates_and_returns_nothing_for_an_unknown_place()
+    {
+        var mixed = await Geocoder(new StubHandler(_ => Json("""[{"lat":"abc","lon":"1"},{"lat":"52.1","lon":"21.0","display_name":"ok"}]"""))).SearchAsync("x", 5);
+        Assert.Equal(["ok"], mixed.Select(h => h.DisplayName));
+
+        Assert.Empty(await Geocoder(new StubHandler(_ => Json("[]"))).SearchAsync("nowhere", 5));
+    }
+
+    [Fact]
+    public async Task Search_failing_is_a_geocoding_failure()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+        await Assert.ThrowsAsync<GeocodingException>(() => Geocoder(handler).SearchAsync("x", 5));
+    }
+
+    [Fact]
+    public async Task Geocoding_skips_an_unreadable_first_candidate_for_the_next()
+        => Assert.Equal(52.1, (await Geocoder(new StubHandler(_ => Json("""[{"lat":"abc","lon":"1"},{"lat":"52.1","lon":"21.0"}]"""))).GeocodeAsync("x"))!.Latitude);
+
+    [Fact]
     public async Task Requests_are_spaced_out_to_respect_the_usage_policy()
     {
         var handler = new StubHandler(_ => Json("[]"));

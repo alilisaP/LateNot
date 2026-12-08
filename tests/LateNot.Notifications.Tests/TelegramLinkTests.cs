@@ -97,4 +97,37 @@ public class TelegramLinkTests
     [Fact]
     public void Blank_code_is_rejected_when_issuing()
         => Assert.Throws<ArgumentException>(() => new TelegramLink(" ", Now));
+
+    [Fact]
+    public void Unlinking_forgets_the_chat_and_any_pending_code_and_stops_authorising_it()
+    {
+        var now = Instant.FromUtc(2026, 12, 8, 12, 0);
+        var link = new TelegramLink("K7M2QX9D", now);
+        Assert.True(link.TryComplete("K7M2QX9D", 4242, now));
+        link.IssueCode("ZZZZZZZZ", now); // a new code while linked, e.g. to move to another chat
+
+        link.Unlink();
+
+        Assert.False(link.IsLinked);
+        Assert.Null(link.ChatId);
+        Assert.Null(link.LinkedAt);
+        Assert.Null(link.PendingCode);
+        Assert.False(link.IsAuthorized(4242));
+        Assert.False(link.TryComplete("ZZZZZZZZ", 4242, now)); // the old code no longer works
+    }
+
+    [Fact]
+    public void A_chat_can_be_linked_again_after_unlinking()
+    {
+        var now = Instant.FromUtc(2026, 12, 8, 12, 0);
+        var link = new TelegramLink("AAAAAAAA", now);
+        link.TryComplete("AAAAAAAA", 1, now);
+        link.Unlink();
+
+        link.IssueCode("BBBBBBBB", now);
+
+        Assert.True(link.TryComplete("BBBBBBBB", 2, now));
+        Assert.True(link.IsAuthorized(2));
+        Assert.False(link.IsAuthorized(1));
+    }
 }

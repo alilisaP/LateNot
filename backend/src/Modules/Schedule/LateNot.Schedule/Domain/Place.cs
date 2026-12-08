@@ -30,6 +30,8 @@ public class Place : IOwnedByUser
         Name = name.Trim();
     }
 
+    public void SetAddress(string? address) => Address = string.IsNullOrWhiteSpace(address) ? null : address.Trim();
+
     public void MoveTo(double latitude, double longitude)
     {
         if (latitude is < -90 or > 90)

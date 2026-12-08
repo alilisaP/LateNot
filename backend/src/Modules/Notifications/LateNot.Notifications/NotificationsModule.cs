@@ -42,10 +42,12 @@ public static class NotificationsModule
         {
             // No bot configured: the API still runs, there is simply nobody to send reminders to.
             services.AddScoped<INotificationChannel, NullNotificationChannel>();
+            services.AddSingleton<IBotIdentity, NoBotIdentity>();
         }
         else
         {
             services.AddSingleton<ITelegramBotClient>(new TelegramBotClient(token));
+            services.AddSingleton<IBotIdentity, TelegramBotIdentity>();
             services.AddScoped<INotificationChannel, TelegramNotificationChannel>();
             services.AddHostedService<TelegramBotService>();
             services.AddHostedService<ReminderWorker>();

@@ -8,10 +8,17 @@ namespace LateNot.Schedule.Infrastructure.Calendars;
 
 public sealed record GeocodeResult(double Latitude, double Longitude);
 
+/// <summary>One candidate for an address search. <paramref name="Name"/> is the place's own name when it has one (a school, a shop), else null.</summary>
+public sealed record GeocodedPlace(string DisplayName, string? Name, double Latitude, double Longitude);
+
 /// <summary>Turns an address into coordinates. Returns null when the address is unknown; throws <see cref="GeocodingException"/> when the service failed.</summary>
 public interface IGeocoder
 {
     Task<GeocodeResult?> GeocodeAsync(string query, CancellationToken ct = default);
+
+    /// <summary>The best few matches for a typed address or name, for the user to choose from. Empty when unknown.</summary>
+    Task<IReadOnlyList<GeocodedPlace>> SearchAsync(string query, int limit, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<GeocodedPlace>>([]);
 }
 
 public sealed class GeocodingException(string message, Exception? inner = null) : Exception(message, inner);
@@ -40,19 +47,26 @@ internal sealed class NominatimGeocoder(HttpClient http, IOptions<GeocodingOptio
 {
     public async Task<GeocodeResult?> GeocodeAsync(string query, CancellationToken ct = default)
     {
+        var hit = (await QueryAsync(query, 1, ct)).FirstOrDefault(h => h.Parse() is not null);
+        return hit?.Parse() is { } p ? new GeocodeResult(p.Latitude, p.Longitude) : null;
+    }
+
+    public async Task<IReadOnlyList<GeocodedPlace>> SearchAsync(string query, int limit, CancellationToken ct = default) =>
+        (await QueryAsync(query, limit, ct))
+            .Select(h => h.Parse() is { } p ? new GeocodedPlace(h.DisplayName ?? "", string.IsNullOrWhiteSpace(h.Name) ? null : h.Name.Trim(), p.Latitude, p.Longitude) : null)
+            .OfType<GeocodedPlace>()
+            .ToList();
+
+    private async Task<List<Hit>> QueryAsync(string query, int limit, CancellationToken ct)
+    {
         var o = options.Value;
-        var url = $"search?format=jsonv2&limit=1&q={Uri.EscapeDataString(query)}"
+        var url = $"search?format=jsonv2&limit={Math.Clamp(limit, 1, 10)}&q={Uri.EscapeDataString(query)}"
             + (string.IsNullOrWhiteSpace(o.CountryCodes) ? "" : $"&countrycodes={Uri.EscapeDataString(o.CountryCodes)}");
 
         await throttle.WaitAsync(TimeSpan.FromMilliseconds(o.MinIntervalMilliseconds), ct);
         try
         {
-            var hits = await http.GetFromJsonAsync<List<Hit>>(url, ct);
-            if (hits is not { Count: > 0 }) return null;
-            return double.TryParse(hits[0].Lat, CultureInfo.InvariantCulture, out var lat)
-                && double.TryParse(hits[0].Lon, CultureInfo.InvariantCulture, out var lon)
-                ? new GeocodeResult(lat, lon)
-                : null;
+            return await http.GetFromJsonAsync<List<Hit>>(url, ct) ?? [];
         }
         catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -60,7 +74,17 @@ internal sealed class NominatimGeocoder(HttpClient http, IOptions<GeocodingOptio
         }
     }
 
-    private sealed record Hit([property: JsonPropertyName("lat")] string Lat, [property: JsonPropertyName("lon")] string Lon);
+    private sealed record Hit(
+        [property: JsonPropertyName("lat")] string Lat,
+        [property: JsonPropertyName("lon")] string Lon,
+        [property: JsonPropertyName("display_name")] string? DisplayName = null,
+        [property: JsonPropertyName("name")] string? Name = null)
+    {
+        public (double Latitude, double Longitude)? Parse() =>
+            double.TryParse(Lat, CultureInfo.InvariantCulture, out var lat) && double.TryParse(Lon, CultureInfo.InvariantCulture, out var lon)
+                ? (lat, lon)
+                : null;
+    }
 }
 
 /// <summary>Spaces out requests process-wide, whichever scope makes them.</summary>
