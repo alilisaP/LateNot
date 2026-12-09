@@ -25,7 +25,9 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
+// Development always migrates. On a server set Database:MigrateOnStart=true (Compose does): one instance, so there is no race
+// between instances applying the same migration, and an update never forgets the step.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStart"))
 {
     await app.Services.MigrateScheduleAsync();
     await app.Services.MigrateNotificationsAsync();

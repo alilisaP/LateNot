@@ -9,3 +9,8 @@ riderModule.iml
 
 # OpenTripPlanner input data and built graph
 /otp/data/
+
+/CLAUDE.md
+
+# Database dumps made by deploy/backup.sh
+/backups/

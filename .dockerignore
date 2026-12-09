@@ -1,0 +1,13 @@
+# Keep the build context small and secrets out of images.
+**/bin
+**/obj
+**/node_modules
+.git
+.idea
+.env
+.claude
+CLAUDE.md
+otp/data
+backups
+frontend/dist
+tests

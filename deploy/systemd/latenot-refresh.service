@@ -1,0 +1,12 @@
+[Unit]
+Description=LateNot: refresh the Warsaw timetable and rebuild the journey planner graph
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@ROOT@
+ExecStart=@ROOT@/otp/refresh.sh
+# Download + graph build take about 10 minutes.
+TimeoutStartSec=2h

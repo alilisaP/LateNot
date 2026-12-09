@@ -1,0 +1,42 @@
+# Production additions to docker-compose.yml (the server's .env sets COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml, so a
+# plain `docker compose ...` and ./otp/refresh.sh use both). Nothing is published to the network except the web port on localhost:
+# Tailscale (`tailscale serve`) is the only way in. See deploy/README.md.
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+  otp:
+    ports: !reset []
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__MigrateOnStart: "true"
+      # Without this every SQL statement is logged at Information level.
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-latenot};Username=${POSTGRES_USER:-latenot};Password=${POSTGRES_PASSWORD}
+      Otp__BaseUrl: http://otp:8080/
+      Live__GtfsPath: /otp/data/warsaw-gtfs.zip
+      Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
+      Geocoding__Contact: ${GEOCODING_CONTACT:-}
+    volumes:
+      - ./otp/data:/otp/data:ro
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
