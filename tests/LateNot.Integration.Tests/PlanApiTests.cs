@@ -185,6 +185,29 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
     }
 
     [Fact]
+    public async Task Returns_what_a_map_needs_to_draw_the_route()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home", lat: 52.25);
+        var uni = await CreatePlace(client, "Uni", lat: 52.22);
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        var evt = await CreateEvent(client, uni.Id, arriveEarly: 10);
+        _planner.Result = [BusTrip(departs: Instant.FromUtc(2026, 11, 24, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan");
+
+        Assert.Equal(52.25, plan!.Origin.Latitude);
+        Assert.Equal(21.01, plan.Origin.Longitude);
+        Assert.Equal(52.22, plan.Destination.Latitude);
+        var legs = plan.Leave!.Legs;
+        var bus = legs.Single(l => l.Mode == "Bus");
+        Assert.Equal("_p~iF~ps|U_ulLnnqC", bus.Geometry);
+        Assert.Equal(new PointResponse(52.23, 21.0), bus.FromPoint);
+        Assert.Equal(new PointResponse(52.24, 21.02), bus.ToPoint);
+        Assert.Null(legs[0].Geometry); // a leg without a recorded line says so instead of inventing one
+    }
+
+    [Fact]
     public async Task Two_events_at_the_same_place_need_no_journey()
     {
         var client = ClientFor(Guid.NewGuid());
@@ -271,7 +294,8 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
             new Leg(LegMode.Walk, departs - Duration.FromMinutes(10), departs, departs - Duration.FromMinutes(10),
                 new JourneyPlace(firstFrom, default, null), new JourneyPlace("Stop", default, "s1"), null, null, null),
             new Leg(LegMode.Bus, departs, departs + Duration.FromMinutes(20), departs,
-                new JourneyPlace("Stop", default, "s1"), new JourneyPlace("Last stop", default, "s2"), "160", "t1", "Centrum"),
+                new JourneyPlace("Stop", new GeoPoint(52.23, 21.0), "s1"), new JourneyPlace("Last stop", new GeoPoint(52.24, 21.02), "s2"), "160", "t1", "Centrum",
+                Geometry: "_p~iF~ps|U_ulLnnqC"),
             new Leg(LegMode.Walk, departs + Duration.FromMinutes(20), departs + Duration.FromMinutes(25), departs + Duration.FromMinutes(20),
                 new JourneyPlace("Last stop", default, "s2"), new JourneyPlace(lastTo, default, null), null, null, null),
         ]);

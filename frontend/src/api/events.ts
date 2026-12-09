@@ -44,9 +44,10 @@ export function useMonthEvents(month: string) {
 }
 
 /** A day's events with when to leave for each (the same view as Today, for any date). */
-export function useDay(date: string) {
+export function useDay(date: string, enabled = true) {
   return useQuery({
     queryKey: ['day', date],
+    enabled,
     queryFn: () => apiFetch<Day>(`/days/${date}`),
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,

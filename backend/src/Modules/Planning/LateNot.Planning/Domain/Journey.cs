@@ -14,7 +14,10 @@ public enum LegMode { Walk, Bus, Tram, Subway, Rail, Other }
 
 public sealed record JourneyPlace(string Name, GeoPoint Location, string? StopId);
 
-/// <summary>One leg of an itinerary. <see cref="Start"/>/<see cref="End"/> are the expected times (real-time when known).</summary>
+/// <summary>
+/// One leg of an itinerary. <see cref="Start"/>/<see cref="End"/> are the expected times (real-time when known).
+/// <see cref="Geometry"/> is the path the leg follows as an encoded polyline (precision 5), for drawing it on a map.
+/// </summary>
 public sealed record Leg(
     LegMode Mode,
     Instant Start,
@@ -24,7 +27,8 @@ public sealed record Leg(
     JourneyPlace To,
     string? RouteShortName,
     string? TripId,
-    string? Headsign)
+    string? Headsign,
+    string? Geometry = null)
 {
     public bool IsTransit => Mode != LegMode.Walk;
     public Duration Delay => Start - ScheduledStart;

@@ -88,7 +88,8 @@ internal sealed class OtpJourneyPlanner(HttpClient http, ILogger<OtpJourneyPlann
             To: Map(l.To),
             RouteShortName: l.Route?.ShortName,
             TripId: l.Trip?.GtfsId,
-            Headsign: l.Headsign);
+            Headsign: l.Headsign,
+            Geometry: string.IsNullOrEmpty(l.LegGeometry?.Points) ? null : l.LegGeometry.Points);
     }
 
     private static JourneyPlace Map(OtpPlace p) => new(p.Name ?? "", new GeoPoint(p.Lat, p.Lon), p.Stop?.GtfsId);

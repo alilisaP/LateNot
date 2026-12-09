@@ -1,25 +1,31 @@
-import { MapPin } from 'lucide-react'
-import { useState } from 'react'
+import { Map as MapIcon, MapPin } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { ApiError } from '../api/client'
 import { useSearchPlaces, type PlaceCandidate } from '../api/places'
 import { formatCoordinates, parseCoordinates } from '../lib/coordinates'
 import { Button } from './ui/Button'
 import { TextField } from './ui/Field'
 
+// The map library is large: it is fetched only when someone chooses to pick on the map.
+const PlacePickerMap = lazy(() => import('./PlacePickerMap').then((m) => ({ default: m.PlacePickerMap })))
+
 type Props = {
   initialQuery?: string
   /**
-   * Called with the chosen match and what was typed (nothing for pasted coordinates: numbers are not a name). Pasted coordinates
-   * are chosen at once, without asking the server.
+   * Called with the chosen match and what was typed (nothing for pasted coordinates or a spot chosen on the map: numbers are not a
+   * name). Pasted coordinates are chosen at once, without asking the server.
    */
   onPick: (candidate: PlaceCandidate, query: string) => void
+  /** Whether the map is open instead of the search. The form around it owns this, so it can hide its other fields meanwhile. */
+  onMap: boolean
+  onMapChange: (open: boolean) => void
 }
 
 /**
  * Finds a place by address or name, or takes pasted coordinates. It searches only when asked (the button or Enter), never while
  * typing: OpenStreetMap's geocoder allows about a request a second and does not permit search-as-you-type.
  */
-export function PlaceSearch({ initialQuery = '', onPick }: Props) {
+export function PlaceSearch({ initialQuery = '', onPick, onMap, onMapChange }: Props) {
   const [query, setQuery] = useState(initialQuery)
   const [problem, setProblem] = useState<string | null>(null)
   const search = useSearchPlaces()
@@ -38,6 +44,17 @@ export function PlaceSearch({ initialQuery = '', onPick }: Props) {
       return
     }
     search.mutate(text)
+  }
+
+  if (onMap) {
+    return (
+      <Suspense fallback={<div aria-label="Loading the map" className="h-[46dvh] animate-pulse rounded-card bg-sand" />}>
+        <PlacePickerMap
+          onCancel={() => onMapChange(false)}
+          onPick={(point) => onPick({ displayName: `Coordinates ${formatCoordinates(point)}`, name: null, ...point }, '')}
+        />
+      </Suspense>
+    )
   }
 
   const results = search.data
@@ -61,6 +78,10 @@ export function PlaceSearch({ initialQuery = '', onPick }: Props) {
       />
       <Button variant="soft" onClick={run} disabled={search.isPending}>
         {search.isPending ? 'Searching…' : 'Search'}
+      </Button>
+      <Button variant="ghost" onClick={() => onMapChange(true)}>
+        <MapIcon aria-hidden className="size-5" />
+        Choose on the map
       </Button>
 
       {failure && (

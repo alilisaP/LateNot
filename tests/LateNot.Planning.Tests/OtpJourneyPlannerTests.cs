@@ -101,6 +101,40 @@ public class OtpJourneyPlannerTests
     }
 
     [Fact]
+    public async Task Keeps_each_legs_line_for_drawing_on_a_map()
+    {
+        var json = """
+        {"data":{"planConnection":{"edges":[{"node":{
+          "start":"2026-11-24T09:35:00+01:00","end":"2026-11-24T10:14:00+01:00","duration":2340,"walkTime":600,"waitingTime":0,"numberOfTransfers":0,
+          "legs":[
+            {"mode":"WALK","start":{"scheduledTime":"2026-11-24T09:35:00+01:00"},"end":{"scheduledTime":"2026-11-24T09:40:00+01:00"},
+             "from":{"name":"A","lat":52.1,"lon":21.0,"stop":null},"to":{"name":"B","lat":52.2,"lon":21.0,"stop":{"gtfsId":"1:B"}},
+             "legGeometry":{"points":"_p~iF~ps|U_ulLnnqC"}},
+            {"mode":"TRAM","route":{"shortName":"17"},"trip":{"gtfsId":"1:17:x"},
+             "start":{"scheduledTime":"2026-11-24T09:40:00+01:00"},"end":{"scheduledTime":"2026-11-24T10:00:00+01:00"},
+             "from":{"name":"B","lat":52.2,"lon":21.0,"stop":{"gtfsId":"1:B"}},"to":{"name":"C","lat":52.3,"lon":21.0,"stop":{"gtfsId":"1:C"}},
+             "legGeometry":{"points":""}}]}}]}}}
+        """;
+        var (planner, _) = Create(json);
+
+        var legs = (await planner.PlanArriveByAsync(Request)).Single().Legs;
+
+        Assert.Equal("_p~iF~ps|U_ulLnnqC", legs[0].Geometry);
+        Assert.Null(legs[1].Geometry); // empty means no line, not a line of nothing
+    }
+
+    [Fact]
+    public async Task Asks_otp_for_the_leg_geometry_in_both_queries()
+    {
+        var (planner, handler) = Create("""{"data":{"planConnection":{"edges":[]}}}""");
+
+        await planner.PlanArriveByAsync(Request);
+        Assert.Contains("legGeometry", handler.LastRequestBody!);
+        await planner.PlanDepartAfterAsync(new DepartAfterRequest(Request.From, Request.To, Request.ArriveBy));
+        Assert.Contains("legGeometry", handler.LastRequestBody!);
+    }
+
+    [Fact]
     public async Task Returns_empty_list_when_no_route_exists()
     {
         var (planner, _) = Create("""{"data":{"planConnection":{"edges":[]}}}""");

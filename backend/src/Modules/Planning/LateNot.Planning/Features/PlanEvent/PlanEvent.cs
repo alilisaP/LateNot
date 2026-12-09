@@ -21,7 +21,9 @@ public sealed record PlanResponse(
 /// <param name="StayPut">The previous event is at the same place: nothing to travel.</param>
 public sealed record ChainResponse(string PreviousTitle, DateTimeOffset PreviousEndsAt, bool StayPut);
 
-public sealed record PlaceResponse(Guid Id, string Name);
+public sealed record PlaceResponse(Guid Id, string Name, double? Latitude = null, double? Longitude = null);
+
+public sealed record PointResponse(double Latitude, double Longitude);
 
 public sealed record LeaveResponse(
     DateTimeOffset LeaveAt,
@@ -40,7 +42,10 @@ public sealed record LegResponse(
     string From,
     string To,
     string? Route,
-    string? Headsign);
+    string? Headsign,
+    string? Geometry = null,
+    PointResponse? FromPoint = null,
+    PointResponse? ToPoint = null);
 
 internal static class PlanEventEndpoint
 {
@@ -77,8 +82,8 @@ internal static class PlanEventEndpoint
         var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(p.Event.TimeZoneId) ?? DateTimeZone.Utc;
         return new PlanResponse(
             p.Event.Id, p.Event.Title, Local(p.Event.StartUtc, zone), Local(p.ArriveBy, zone),
-            new PlaceResponse(p.Origin.Id, p.Origin.Name),
-            new PlaceResponse(p.Event.Place.Id, p.Event.Place.Name),
+            new PlaceResponse(p.Origin.Id, p.Origin.Name, p.Origin.Latitude, p.Origin.Longitude),
+            new PlaceResponse(p.Event.Place.Id, p.Event.Place.Name, p.Event.Place.Latitude, p.Event.Place.Longitude),
             p.Leave is null ? null : ToResponse(p.Leave, zone, p.Origin.Name, p.Event.Place.Name),
             p.Chain is { } c ? new ChainResponse(c.PreviousTitle, Local(c.EndsAt, zone), c.StayPut) : null);
     }
@@ -93,7 +98,9 @@ internal static class PlanEventEndpoint
             leg.Mode.ToString(), Local(leg.Start, zone), Local(leg.End, zone),
             i == 0 && leg.From.StopId is null ? originName : leg.From.Name,
             i == l.Itinerary.Legs.Count - 1 && leg.To.StopId is null ? destinationName : leg.To.Name,
-            leg.RouteShortName, leg.Headsign)).ToList());
+            leg.RouteShortName, leg.Headsign, leg.Geometry,
+            new PointResponse(leg.From.Location.Latitude, leg.From.Location.Longitude),
+            new PointResponse(leg.To.Location.Latitude, leg.To.Location.Longitude))).ToList());
 
     private static DateTimeOffset Local(Instant instant, DateTimeZone zone) => instant.InZone(zone).ToDateTimeOffset();
 

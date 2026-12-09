@@ -3,11 +3,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
+import { shouldRetry } from './api/client'
 import App from './App'
 import './index.css'
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+  defaultOptions: { queries: { retry: shouldRetry, staleTime: 30_000 } },
 })
 
 // The service worker keeps the app shell (and, later, the last schedule) available offline and updates itself.

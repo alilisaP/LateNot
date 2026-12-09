@@ -25,6 +25,7 @@ query PlanDepartAfter($originLat: CoordinateValue!, $originLon: CoordinateValue!
           to { name lat lon stop { gtfsId } }
           route { gtfsId shortName }
           trip { gtfsId }
+          legGeometry { points }
         }
       }
     }

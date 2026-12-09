@@ -1,5 +1,5 @@
 import { afterEach, vi } from 'vitest'
-import { ApiError, apiFetch } from './client'
+import { ApiError, apiFetch, shouldRetry } from './client'
 import { getHealth } from './health'
 
 function respond(body: BodyInit | null, init: ResponseInit = {}) {
@@ -83,5 +83,21 @@ describe('getHealth', () => {
   it('is false, not an exception, when the server cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     expect(await getHealth()).toBe(false)
+  })
+})
+
+describe('shouldRetry', () => {
+  it('tries a temporary failure once more: no connection, or a server error', () => {
+    expect(shouldRetry(0, new ApiError('Cannot reach the server', 0))).toBe(true)
+    expect(shouldRetry(0, new ApiError('Journey planner unavailable.', 502))).toBe(true)
+    expect(shouldRetry(0, new Error('boom'))).toBe(true)
+  })
+
+  it('does not ask again after a definite answer, so "not found" and "no start place" show at once', () => {
+    for (const status of [400, 404, 409, 422]) expect(shouldRetry(0, new ApiError('no', status))).toBe(false)
+  })
+
+  it('gives up after one retry', () => {
+    expect(shouldRetry(1, new ApiError('Journey planner unavailable.', 502))).toBe(false)
   })
 })

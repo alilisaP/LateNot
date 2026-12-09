@@ -27,7 +27,8 @@ internal sealed record OtpLeg(
     OtpPlace From,
     OtpPlace To,
     OtpRoute? Route,
-    OtpTrip? Trip);
+    OtpTrip? Trip,
+    OtpGeometry? LegGeometry = null);
 
 internal sealed record OtpLegTime(DateTimeOffset ScheduledTime, OtpEstimate? Estimated);
 
@@ -40,3 +41,6 @@ internal sealed record OtpStop(string GtfsId);
 internal sealed record OtpRoute(string? ShortName);
 
 internal sealed record OtpTrip(string GtfsId);
+
+/// <summary>The leg's line as a Google-encoded polyline (precision 5).</summary>
+internal sealed record OtpGeometry(string? Points);

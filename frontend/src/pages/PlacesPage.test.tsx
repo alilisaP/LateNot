@@ -10,6 +10,16 @@ import { PlacesPage } from './PlacesPage'
 
 afterEach(() => vi.unstubAllGlobals())
 
+// The real map needs WebGL, which the test browser lacks: a stand-in that "picks" a fixed spot.
+vi.mock('../components/PlacePickerMap', () => ({
+  PlacePickerMap: ({ onPick, onCancel }: { onPick: (p: { latitude: number; longitude: number }) => void; onCancel: () => void }) => (
+    <div role="region" aria-label="Map to choose a place on">
+      <button onClick={() => onPick({ latitude: 52.2297, longitude: 21.0122 })}>Use this spot</button>
+      <button onClick={onCancel}>Back to search</button>
+    </div>
+  ),
+}))
+
 const school: PlaceCandidate = { displayName: 'Warsaw IT School, Twarda, Warszawa', name: 'Warsaw IT School', latitude: 52.2348, longitude: 20.9994 }
 const street: PlaceCandidate = { displayName: '18, Twarda, Warszawa', name: null, latitude: 52.23, longitude: 21.0 }
 
@@ -213,6 +223,69 @@ describe('Places: adding one by pasting coordinates', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Change location' }))
 
     expect(within(sheet).getByLabelText('Address or place name')).toBeInTheDocument()
+  })
+})
+
+describe('Places: adding one by choosing on the map', () => {
+  it('uses the spot chosen, without asking the geocoder, and leaves the name to you', async () => {
+    const { sent } = setup({ extra: { 'POST /api/places': makePlaces()[0] } })
+    const sheet = await openAdd()
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Choose on the map' }))
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Use this spot' }))
+
+    expect(within(sheet).getByText('52.2297, 21.0122')).toBeInTheDocument()
+    expect(within(sheet).getByLabelText('Name')).toHaveValue('')
+    expect(within(sheet).getByLabelText('Address (optional)')).toHaveValue('')
+    expect(sent('GET', '/api/places/search')).toHaveLength(0)
+
+    await userEvent.type(within(sheet).getByLabelText('Name'), 'Bus stop by the park')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(sent('POST', '/api/places')[0].body).toEqual({ name: 'Bus stop by the park', latitude: 52.2297, longitude: 21.0122, address: null }))
+  })
+
+  it('goes back to the search when the map is not wanted after all', async () => {
+    setup()
+    const sheet = await openAdd()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Choose on the map' }))
+
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Back to search' }))
+
+    expect(within(sheet).getByLabelText('Address or place name')).toBeInTheDocument()
+    expect(within(sheet).queryByRole('region', { name: 'Map to choose a place on' })).not.toBeInTheDocument()
+  })
+
+  it('shows only the map while choosing, and brings the name and address back with the spot', async () => {
+    setup()
+    const sheet = await openAdd()
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Choose on the map' }))
+
+    expect(within(sheet).queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Back to search' }))
+    expect(within(sheet).getByLabelText('Name')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  it('does not open the map until it is asked for', async () => {
+    setup()
+    const sheet = await openAdd()
+    expect(within(sheet).queryByRole('region', { name: 'Map to choose a place on' })).not.toBeInTheDocument()
+  })
+
+  it('lets a place that has no match be fixed from the map, for a location the calendar could not find', async () => {
+    setup({ calendars: [calendar({ unresolvedLocations: ['Sala 12, Nowhere St'] })] })
+    await userEvent.click(await screen.findByRole('button', { name: 'Add' }))
+    const sheet = dialog('New place')
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Choose on the map' }))
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Use this spot' }))
+
+    expect(within(sheet).getByLabelText('Name')).toHaveValue('Sala 12, Nowhere St') // the exact calendar text stays the name
   })
 })
 

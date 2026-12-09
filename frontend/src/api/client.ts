@@ -43,3 +43,12 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
+
+/**
+ * The app's retry rule for queries: one more try, but only when the failure may be temporary (no connection, or a server
+ * error). A definite answer such as "not found" or "no start place" will not change by asking again, so it shows at once.
+ */
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+  if (failureCount >= 1) return false
+  return !(error instanceof ApiError) || error.status === 0 || error.status >= 500
+}

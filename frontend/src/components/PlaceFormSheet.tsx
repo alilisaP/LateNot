@@ -42,6 +42,7 @@ function PlaceForm({ mode, onDone, onSaved, onDelete }: { mode: PlaceMode; onDon
   const [address, setAddress] = useState(editing?.address ?? '')
   const [location, setLocation] = useState<Coordinates | null>(editing ? { latitude: editing.latitude, longitude: editing.longitude } : null)
   const [searching, setSearching] = useState(!editing)
+  const [onMap, setOnMap] = useState(false)
   const [tried, setTried] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -57,6 +58,7 @@ function PlaceForm({ mode, onDone, onSaved, onDelete }: { mode: PlaceMode; onDon
   function pick(candidate: PlaceCandidate, query: string) {
     setLocation({ latitude: candidate.latitude, longitude: candidate.longitude })
     setSearching(false)
+    setOnMap(false)
     // Fill in the blanks only: what the user already typed (or what a calendar named) is kept.
     setName((current) => current || candidate.name || nameFrom(query))
     if (!candidate.displayName.startsWith('Coordinates')) setAddress((current) => current || candidate.displayName)
@@ -83,7 +85,7 @@ function PlaceForm({ mode, onDone, onSaved, onDelete }: { mode: PlaceMode; onDon
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4 pb-2">
       {searching ? (
-        <PlaceSearch initialQuery={mode.kind === 'create' ? (mode.query ?? '') : ''} onPick={pick} />
+        <PlaceSearch initialQuery={mode.kind === 'create' ? (mode.query ?? '') : ''} onPick={pick} onMap={onMap} onMapChange={setOnMap} />
       ) : (
         <div className="flex flex-col gap-2 rounded-2xl bg-sand p-3">
           <p className="font-extrabold">Location</p>
@@ -99,38 +101,43 @@ function PlaceForm({ mode, onDone, onSaved, onDelete }: { mode: PlaceMode; onDon
         </p>
       )}
 
-      <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="off" maxLength={220} />
-      <TextField label="Address (optional)" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="off" maxLength={520} />
+      {/* While choosing on the map, the map is the whole job: the other fields come back with the chosen spot. */}
+      {!(searching && onMap) && (
+        <>
+        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="off" maxLength={220} />
+        <TextField label="Address (optional)" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="off" maxLength={520} />
 
-      {serverError && (
-        <p role="alert" className="rounded-2xl bg-brick-soft p-3 font-bold text-brick">
-          {serverError}
-        </p>
-      )}
+        {serverError && (
+          <p role="alert" className="rounded-2xl bg-brick-soft p-3 font-bold text-brick">
+            {serverError}
+          </p>
+        )}
 
-      <Button type="submit" disabled={saving}>
-        {saving ? 'Saving…' : 'Save'}
-      </Button>
+        <Button type="submit" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </Button>
 
-      {editing && (
-        <div className="flex flex-col gap-2 border-t border-line pt-4">
-          {isStartPlace ? (
-            <StatusPill tone="ok" className="self-start">
-              This is your start place
-            </StatusPill>
-          ) : (
-            <Button
-              variant="soft"
-              disabled={!settings || saveSettings.isPending}
-              onClick={() => settings && void saveSettings.mutateAsync({ ...settings, defaultOriginPlaceId: editing.id })}
-            >
-              {saveSettings.isPending ? 'Saving…' : 'Use as my start place'}
+        {editing && (
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            {isStartPlace ? (
+              <StatusPill tone="ok" className="self-start">
+                This is your start place
+              </StatusPill>
+            ) : (
+              <Button
+                variant="soft"
+                disabled={!settings || saveSettings.isPending}
+                onClick={() => settings && void saveSettings.mutateAsync({ ...settings, defaultOriginPlaceId: editing.id })}
+              >
+                {saveSettings.isPending ? 'Saving…' : 'Use as my start place'}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onDelete}>
+              Delete place
             </Button>
-          )}
-          <Button variant="ghost" onClick={onDelete}>
-            Delete place
-          </Button>
-        </div>
+          </div>
+        )}
+        </>
       )}
     </form>
   )

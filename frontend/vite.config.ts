@@ -46,7 +46,25 @@ export default defineConfig({
         navigateFallback: '/index.html',
         // Mobile data matters: ship only the Latin (incl. Polish) font files, not the Cyrillic/Vietnamese ones.
         globPatterns: ['**/*.{js,css,html,svg,png,ico}', '**/nunito-latin-*.woff2', '**/nunito-latin-ext-*.woff2'],
+        // The map library (~300 kB gzipped) is only needed on the route screen: it is cached when first used, not downloaded at install.
+        globIgnores: ['**/maplibre-gl-*.{js,mjs}', '**/RouteMap-*.{js,css}'],
         runtimeCaching: [
+          {
+            // Hashed file names never change content, so a cached copy is always right.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(maplibre-gl|RouteMap)-.*\.(m?js|css)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'map-code', expiration: { maxEntries: 6 } },
+          },
+          {
+            // The map's style and tiles (OpenFreeMap). The same streets are looked at again and again, so keep them for a month.
+            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-tiles',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             // Cached GETs let the app open offline with the last known data. The health check must never be answered from the
             // cache, or "offline" would look like "connected".
