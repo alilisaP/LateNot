@@ -14,3 +14,6 @@ riderModule.iml
 
 # Database dumps made by deploy/backup.sh
 /backups/
+
+# Local-only project notes
+/docs/project-brief.md
