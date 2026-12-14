@@ -150,6 +150,9 @@ internal sealed class BotCommandHandler(
         return events.Count == 0 ? "No events in the next 7 days." : await LineAsync(events[0], ct);
     }
 
+    /// <summary>The planner offers up to ten journeys; a chat message lists the best few.</summary>
+    private const int MaxOptionsShown = 5;
+
     private async Task<string> OptionsAsync(Instant now, CancellationToken ct)
     {
         var events = await schedule.GetEventsStartingBetweenAsync(now, now + NextHorizon, ct);
@@ -160,7 +163,7 @@ internal sealed class BotCommandHandler(
             var options = await leavePlans.GetOptionsAsync(events[0].Id, events[0].StartUtc, ct);
             return options.Count == 0
                 ? $"{events[0].Title}: no route (set a default origin, or no journey arrives in time)."
-                : ReminderMessages.FormatOptions(options);
+                : ReminderMessages.FormatOptions(options.Take(MaxOptionsShown).ToList());
         }
         catch (LeavePlanUnavailableException)
         {

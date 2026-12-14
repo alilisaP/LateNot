@@ -18,13 +18,13 @@ public class EventPlannerTests
 
     private static Instant At(int h, int m) => Instant.FromUtc(2026, 11, 24, h, m);
 
-    private static Itinerary BusTrip(Instant departs) => new(
+    private static Itinerary BusTrip(Instant departs, string route = "160") => new(
         departs - Duration.FromMinutes(10), departs + Duration.FromMinutes(20), Duration.FromMinutes(10), Duration.Zero, 0,
         [
             new Leg(LegMode.Walk, departs - Duration.FromMinutes(10), departs, departs - Duration.FromMinutes(10),
                 new JourneyPlace("A", default, null), new JourneyPlace("Stop", default, "s1"), null, null, null),
             new Leg(LegMode.Bus, departs, departs + Duration.FromMinutes(20), departs,
-                new JourneyPlace("Stop", default, "s1"), new JourneyPlace("B", default, "s2"), "160", "t1", null),
+                new JourneyPlace("Stop", default, "s1"), new JourneyPlace("B", default, "s2"), route, "t1", null),
         ]);
 
     [Fact]
@@ -176,7 +176,7 @@ public class EventPlannerTests
     public async Task Planned_exposes_every_option_with_the_recommendation_first()
     {
         var schedule = new FakeSchedule(Meeting, new PlanningSettings(Home.Id, 5), Home);
-        var early = BusTrip(At(8, 10));
+        var early = BusTrip(At(8, 10), route: "17");
         var late = BusTrip(At(8, 30));
         var planner = Planner(schedule, new FakeJourneyPlanner(early, late));
 

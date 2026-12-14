@@ -1,9 +1,9 @@
 import { CalendarClock, MapPinOff, RefreshCw } from 'lucide-react'
-import { lazy, Suspense, useMemo } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useDay } from '../api/events'
-import { type RouteLegDto, type RoutePlanDto, useRoutePlan } from '../api/route'
+import { type RouteLegDto, type RouteLeaveDto, type RoutePlanDto, useRoutePlan } from '../api/route'
 import { useToday } from '../api/today'
 import { EmptyState } from '../components/EmptyState'
 import { ModeIcon } from '../components/ModeIcon'
@@ -14,7 +14,22 @@ import { Card } from '../components/ui/Card'
 import { IconButton } from '../components/ui/IconButton'
 import { addDays } from '../lib/calendar'
 import { cx } from '../lib/cx'
-import { endpoints, legColor, legDetail, legExit, legLines, legMinutes, legTitle, rideStops } from '../lib/route'
+import {
+  endpoints,
+  journeyOptions,
+  legColor,
+  legDetail,
+  legExit,
+  legLines,
+  legMinutes,
+  legTitle,
+  optionBadges,
+  optionKey,
+  optionMinutes,
+  optionRoute,
+  rideStops,
+  sortedOptions,
+} from '../lib/route'
 import { formatTime, inText, minutesBetween } from '../lib/time'
 import { useNow } from '../lib/useNow'
 
@@ -143,7 +158,10 @@ function RouteProblem({ error, onRetry }: { error: unknown; onRetry: () => void 
 }
 
 function PlanView({ plan, now }: { plan: RoutePlanDto; now: Date }) {
-  const { leave } = plan
+  const options = useMemo(() => sortedOptions(journeyOptions(plan)), [plan])
+  // The chosen journey is remembered by what it is, not by its place in the list, so a refresh does not jump to another one.
+  const [chosenKey, setChosenKey] = useState<string | null>(null)
+  const leave = options.find((o) => optionKey(o) === chosenKey) ?? options[0] ?? null
   const lines = useMemo(() => legLines(leave?.legs ?? []), [leave])
   const stops = useMemo(() => rideStops(leave?.legs ?? []), [leave])
   const { origin, destination } = endpoints(plan)
@@ -170,6 +188,7 @@ function PlanView({ plan, now }: { plan: RoutePlanDto; now: Date }) {
         </Card>
       ) : leave ? (
         <>
+          {options.length > 1 && <Options options={options} chosen={leave} onChoose={(o) => setChosenKey(optionKey(o))} />}
           <Summary plan={plan} leave={leave} now={now} />
           <Legs legs={leave.legs} />
         </>
@@ -183,6 +202,43 @@ function PlanView({ plan, now }: { plan: RoutePlanDto; now: Date }) {
         </Card>
       )}
     </div>
+  )
+}
+
+/** The journeys that get you there in time, like route choices in a maps app: tap one to see it on the map and in the steps. */
+function Options({ options, chosen, onChoose }: { options: RouteLeaveDto[]; chosen: RouteLeaveDto; onChoose: (o: RouteLeaveDto) => void }) {
+  const badges = optionBadges(options)
+  return (
+    <ul aria-label="Route options" className="flex flex-col gap-2">
+      {options.map((o, i) => {
+        const selected = optionKey(o) === optionKey(chosen)
+        return (
+          <li key={optionKey(o)}>
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChoose(o)}
+              className={cx(
+                'flex w-full items-center gap-3 rounded-card px-4 py-3 text-left shadow-card',
+                selected ? 'bg-honey-soft ring-2 ring-honey' : 'bg-surface',
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold">{optionRoute(o)}</span>
+                <span className="block text-muted">
+                  {badges[i]?.map((b) => `${b} · `).join('')}
+                  {o.transfers === 0 ? 'no transfers' : o.transfers === 1 ? '1 transfer' : `${o.transfers} transfers`} · {o.slackMinutes} min to spare
+                </span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block font-extrabold">Leave {formatTime(o.leaveAt)}</span>
+                <span className="block text-muted">{optionMinutes(o)} min</span>
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

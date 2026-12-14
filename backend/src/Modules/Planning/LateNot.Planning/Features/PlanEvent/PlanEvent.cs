@@ -15,7 +15,8 @@ public sealed record PlanResponse(
     PlaceResponse Origin,
     PlaceResponse Destination,
     LeaveResponse? Leave,
-    ChainResponse? Chain = null);
+    ChainResponse? Chain = null,
+    IReadOnlyList<LeaveResponse>? Options = null);
 
 /// <summary>Present when the journey starts at the previous event instead of the default origin.</summary>
 /// <param name="StayPut">The previous event is at the same place: nothing to travel.</param>
@@ -85,7 +86,8 @@ internal static class PlanEventEndpoint
             new PlaceResponse(p.Origin.Id, p.Origin.Name, p.Origin.Latitude, p.Origin.Longitude),
             new PlaceResponse(p.Event.Place.Id, p.Event.Place.Name, p.Event.Place.Latitude, p.Event.Place.Longitude),
             p.Leave is null ? null : ToResponse(p.Leave, zone, p.Origin.Name, p.Event.Place.Name),
-            p.Chain is { } c ? new ChainResponse(c.PreviousTitle, Local(c.EndsAt, zone), c.StayPut) : null);
+            p.Chain is { } c ? new ChainResponse(c.PreviousTitle, Local(c.EndsAt, zone), c.StayPut) : null,
+            p.Options.Select(o => ToResponse(o, zone, p.Origin.Name, p.Event.Place.Name)).ToList());
     }
 
     private static LeaveResponse ToResponse(LeavePlan l, DateTimeZone zone, string originName, string destinationName) => new(

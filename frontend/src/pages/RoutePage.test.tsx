@@ -99,6 +99,41 @@ describe('Route: a given event', () => {
     expect(map).toHaveTextContent('lines: Walk,Tram; stops: Stawki,PJATK stop; origin: yes; destination: yes')
   })
 
+  it('offers every journey as a choice and switches the map and steps when one is picked', async () => {
+    const bus: RouteLegDto = { ...tram, mode: 'Bus', route: '160', headsign: 'Centrum', from: 'Stawki bus', to: 'PJATK bus stop' }
+    const recommended = leave()
+    const alternative = leave({
+      leaveAt: '2026-12-08T09:05:00+01:00', firstDeparture: '2026-12-08T09:20:00+01:00', slackMinutes: 4, transfers: 1, legs: [walk, bus, tram],
+    })
+    mockApi({ 'GET /api/events/:id/plan': planDto({ leave: recommended, options: [recommended, alternative] }) })
+    renderApp(<RoutePage />, { route: explicit })
+
+    const list = await screen.findByRole('list', { name: 'Route options' })
+    const [first, second] = within(list).getAllByRole('button')
+    expect(first).toHaveTextContent('Tram 17')
+    expect(first).toHaveTextContent('Recommended')
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(second).toHaveTextContent('Bus 160 → Tram 17')
+    expect(second).toHaveTextContent('1 transfer')
+    expect(second).toHaveAttribute('aria-pressed', 'false')
+
+    await userEvent.click(second)
+
+    expect(second).toHaveAttribute('aria-pressed', 'true')
+    expect(first).toHaveAttribute('aria-pressed', 'false')
+    expect(within(screen.getByLabelText('When to leave')).getByText('09:05')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Route map' })).toHaveTextContent('lines: Walk,Bus,Tram')
+    expect(within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('shows no choice when there is only one journey', async () => {
+    mockApi({ 'GET /api/events/:id/plan': planDto({ options: [leave()] }) })
+    renderApp(<RoutePage />, { route: explicit })
+
+    await screen.findByLabelText('When to leave')
+    expect(screen.queryByRole('list', { name: 'Route options' })).not.toBeInTheDocument()
+  })
+
   it('counts transfers, and says "now" once the leave time has come', async () => {
     mockApi({ 'GET /api/events/:id/plan': planDto({ leave: leave({ transfers: 2, leaveAt: '2026-12-08T08:40:00+01:00' }) }) })
     renderApp(<RoutePage />, { route: explicit })

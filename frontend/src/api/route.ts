@@ -39,6 +39,8 @@ export type RoutePlanDto = {
   origin: RoutePlaceDto
   destination: RoutePlaceDto
   leave: RouteLeaveDto | null
+  /** Every journey that arrives in time, the recommended one first (the same as <c>leave</c>). Missing from older servers. */
+  options?: RouteLeaveDto[]
   chain: { previousTitle: string; previousEndsAt: string; stayPut: boolean } | null
 }
 

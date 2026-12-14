@@ -126,6 +126,15 @@ export function CalendarPage() {
               </ul>
             </Card>
           )}
+
+          {events.length > 0 && (
+            <div className="mt-3 flex justify-center">
+              <Button variant="soft" onClick={() => setForm({ kind: 'create', date: selected })}>
+                <Plus aria-hidden className="size-5" />
+                Add another event
+              </Button>
+            </div>
+          )}
         </section>
       </div>
 

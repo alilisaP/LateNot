@@ -14,9 +14,9 @@ public class LeaveTimeCalculatorTests
     private static Leg Walk(Instant start, int minutes) =>
         new(LegMode.Walk, start, start + Duration.FromMinutes(minutes), start, Place, Place, null, null, null);
 
-    private static Leg Ride(Instant start, int minutes, Duration? delay = null) =>
+    private static Leg Ride(Instant start, int minutes, Duration? delay = null, string route = "160") =>
         new(LegMode.Bus, start + (delay ?? Duration.Zero), start + (delay ?? Duration.Zero) + Duration.FromMinutes(minutes),
-            start, Place, Place, "160", "trip", null);
+            start, Place, Place, route, "trip", null);
 
     private static Itinerary Trip(int transfers, int walkMinutes, params Leg[] legs) =>
         new(legs[0].Start, legs[^1].End, Duration.FromMinutes(walkMinutes), Duration.Zero, transfers, legs);
@@ -125,9 +125,9 @@ public class LeaveTimeCalculatorTests
     [Fact]
     public void Choose_breaks_ties_by_fewer_transfers_then_less_walking()
     {
-        var twoTransfers = Trip(2, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
-        var oneTransferMoreWalking = Trip(1, 20, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
-        var oneTransferLessWalking = Trip(1, 12, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
+        var twoTransfers = Trip(2, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30, route: "A"));
+        var oneTransferMoreWalking = Trip(1, 20, Walk(At(8, 20), 10), Ride(At(8, 30), 30, route: "B"));
+        var oneTransferLessWalking = Trip(1, 12, Walk(At(8, 20), 10), Ride(At(8, 30), 30, route: "C"));
 
         var chosen = LeaveTimeCalculator.Choose(
             [twoTransfers, oneTransferMoreWalking, oneTransferLessWalking], Duration.Zero, ArriveBy);
@@ -172,7 +172,7 @@ public class LeaveTimeCalculatorTests
     public void A_direct_trip_beats_a_trip_with_transfers_that_leaves_only_a_little_later()
     {
         var direct = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));        // leaves 08:20, arrives 09:00
-        var withTransfer = Trip(1, 10, Walk(At(8, 24), 10), Ride(At(8, 34), 30));  // leaves 08:24 (4 min later), arrives 09:04
+        var withTransfer = Trip(1, 10, Walk(At(8, 24), 10), Ride(At(8, 34), 30, route: "A"));  // leaves 08:24 (4 min later), arrives 09:04
 
         var chosen = LeaveTimeCalculator.Choose([withTransfer, direct], Duration.Zero, ArriveBy);
 
@@ -194,7 +194,7 @@ public class LeaveTimeCalculatorTests
     public void Among_equally_simple_trips_in_the_window_the_one_with_more_slack_wins()
     {
         var tight = Trip(0, 10, Walk(At(8, 33), 10), Ride(At(8, 43), 30));   // leaves 08:33, arrives 09:13 (2 min slack)
-        var safer = Trip(0, 10, Walk(At(8, 30), 10), Ride(At(8, 40), 30));   // leaves 08:30, arrives 09:10 (5 min slack)
+        var safer = Trip(0, 10, Walk(At(8, 30), 10), Ride(At(8, 40), 30, route: "A"));   // leaves 08:30, arrives 09:10 (5 min slack)
 
         var chosen = LeaveTimeCalculator.Choose([tight, safer], Duration.Zero, ArriveBy);
 
@@ -205,12 +205,70 @@ public class LeaveTimeCalculatorTests
     public void Rank_lists_the_recommendation_first_then_the_rest_by_latest_leave_time()
     {
         var best = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));
-        var later = Trip(2, 10, Walk(At(8, 22), 10), Ride(At(8, 32), 30));   // within window, but 2 transfers
-        var earlier = Trip(0, 10, Walk(At(7, 50), 10), Ride(At(8, 0), 30));
+        var later = Trip(2, 10, Walk(At(8, 22), 10), Ride(At(8, 32), 30, route: "A"));   // within window, but 2 transfers
+        var earlier = Trip(0, 10, Walk(At(7, 50), 10), Ride(At(8, 0), 30, route: "B"));
 
         var ranked = LeaveTimeCalculator.Rank([earlier, later, best], Duration.Zero, ArriveBy);
 
         Assert.Equal([best, later, earlier], ranked.Select(p => p.Itinerary));
+    }
+
+    [Fact]
+    public void A_walk_that_takes_much_longer_than_the_fastest_ride_is_not_an_option()
+    {
+        var ride = Trip(1, 11, Walk(At(8, 20), 10), Ride(At(8, 30), 30));      // 50 min door to door
+        var longWalk = Trip(0, 120, Walk(At(7, 15), 120));                      // 120 min on foot
+
+        var ranked = LeaveTimeCalculator.Rank([longWalk, ride], Duration.Zero, ArriveBy);
+
+        Assert.Equal([ride], ranked.Select(p => p.Itinerary));
+    }
+
+    [Fact]
+    public void A_short_walk_stays_an_option_next_to_a_ride()
+    {
+        var ride = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30));      // 40 min
+        var shortWalk = Trip(0, 45, Walk(At(8, 15), 45));                       // 45 min: not much slower
+
+        var ranked = LeaveTimeCalculator.Rank([ride, shortWalk], Duration.Zero, ArriveBy);
+
+        Assert.Equal(2, ranked.Count);
+    }
+
+    [Fact]
+    public void A_long_walk_is_kept_when_it_is_all_there_is()
+    {
+        var longWalk = Trip(0, 90, Walk(At(7, 40), 90));
+
+        var ranked = LeaveTimeCalculator.Rank([longWalk], Duration.Zero, ArriveBy);
+
+        Assert.Equal([longWalk], ranked.Select(p => p.Itinerary));
+    }
+
+    [Fact]
+    public void The_same_line_at_different_times_is_one_option_the_one_that_leaves_latest()
+    {
+        var tram17Early = Trip(0, 10, Walk(At(8, 10), 10), Ride(At(8, 20), 30, route: "17"));
+        var tram17Late = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30, route: "17"));
+        var tram19 = Trip(0, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 30, route: "19"));
+
+        var ranked = LeaveTimeCalculator.Rank([tram17Early, tram17Late, tram19], Duration.Zero, ArriveBy);
+
+        Assert.Equal(2, ranked.Count);
+        Assert.Contains(ranked, p => ReferenceEquals(p.Itinerary, tram17Late));
+        Assert.DoesNotContain(ranked, p => ReferenceEquals(p.Itinerary, tram17Early));
+    }
+
+    [Fact]
+    public void The_same_lines_in_another_order_or_with_another_line_are_different_options()
+    {
+        Itinerary TwoRides(string first, string second) =>
+            Trip(1, 10, Walk(At(8, 20), 10), Ride(At(8, 30), 10, route: first), Ride(At(8, 45), 10, route: second));
+
+        var ranked = LeaveTimeCalculator.Rank(
+            [TwoRides("1", "M1"), TwoRides("M1", "1"), TwoRides("1", "11")], Duration.Zero, ArriveBy);
+
+        Assert.Equal(3, ranked.Count);
     }
 
     [Fact]

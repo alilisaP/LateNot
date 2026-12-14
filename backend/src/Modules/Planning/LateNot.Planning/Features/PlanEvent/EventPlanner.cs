@@ -43,6 +43,12 @@ internal sealed class EventPlanner(
     /// </summary>
     public static readonly Duration ChainWindow = Duration.FromMinutes(60);
 
+    /// <summary>
+    /// How many journeys to ask the planner for. It returns the best by its own cost, so a few more than the ones shown first
+    /// keep a fast journey with a transfer from being squeezed out by direct but slower ones. The same line at several times counts as one route, so many results are needed to leave a handful of different routes.
+    /// </summary>
+    private const int PlannedItineraries = 20;
+
     /// <param name="occurrenceStart">Which occurrence of a recurring event; omitted, the next one (or the only one).</param>
     /// <param name="notBeforeFloor">
     /// The earliest the user can set off, typically "now" when re-planning: a trip whose walk would have had to begin earlier is
@@ -100,7 +106,7 @@ internal sealed class EventPlanner(
         var itineraries = await planner.PlanArriveByAsync(new JourneyRequest(
             new GeoPoint(origin.Latitude, origin.Longitude),
             new GeoPoint(evt.Place.Latitude, evt.Place.Longitude),
-            arriveBy, MaxItineraries: 5), ct);
+            arriveBy, MaxItineraries: PlannedItineraries), ct);
 
         // The timetable says what should happen; the live data says what is happening (a late tram makes the timetable's trip late).
         var live = liveDelays is null ? itineraries : LiveAdjuster.Apply(itineraries, liveDelays);

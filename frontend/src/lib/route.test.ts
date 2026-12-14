@@ -1,5 +1,5 @@
-import type { RouteLegDto, RoutePlanDto } from '../api/route'
-import { boundsOf, endpoints, legColor, legDetail, legExit, legLines, legMinutes, legTitle, lineCollection, rideStops } from './route'
+import type { RouteLegDto, RouteLeaveDto, RoutePlanDto } from '../api/route'
+import { boundsOf, endpoints, legColor, legDetail, legExit, legLines, journeyOptions, legMinutes, legTitle, lineCollection, optionBadges, optionKey, optionMinutes, optionRoute, rideStops, sortedOptions } from './route'
 
 const leg = (over: Partial<RouteLegDto> = {}): RouteLegDto => ({
   mode: 'Tram', start: '2026-12-08T08:40:00+01:00', end: '2026-12-08T09:05:00+01:00', from: 'Rondo ONZ', to: 'PJATK stop',
@@ -120,5 +120,60 @@ describe('leg text', () => {
   it('counts minutes, never showing a leg as 0', () => {
     expect(legMinutes(leg())).toBe(25)
     expect(legMinutes(leg({ end: '2026-12-08T08:40:10+01:00' }))).toBe(1)
+  })
+})
+
+describe('journey options', () => {
+  const walk = leg({ mode: 'Walk', route: null, headsign: null })
+  const journey = (legs: RouteLegDto[], over: Partial<RouteLeaveDto> = {}): RouteLeaveDto => ({
+    leaveAt: '2026-12-08T08:30:00+01:00', firstDeparture: '2026-12-08T08:40:00+01:00', arrivesAt: '2026-12-08T09:20:00+01:00',
+    walkToStopMinutes: 10, bufferMinutes: 5, slackMinutes: 5, transfers: 2, legs, ...over,
+  })
+
+  it('names a journey by its rides, leaving the walks out', () => {
+    const route = journey([walk, leg({ route: '1' }), leg({ mode: 'Subway', route: 'M1' }), leg({ mode: 'Subway', route: 'M2' }), walk])
+    expect(optionRoute(route)).toBe('Tram 1 → Metro M1 → Metro M2')
+    expect(optionRoute(journey([walk]))).toBe('Walk')
+  })
+
+  it('tells journeys apart by their rides and first departure, not by the leave time that drifts', () => {
+    const a = journey([walk, leg({ route: '1' })])
+    expect(optionKey(journey([walk, leg({ route: '1' })], { leaveAt: '2026-12-08T08:31:00+01:00' }))).toBe(optionKey(a))
+    expect(optionKey(journey([walk, leg({ route: '17' })]))).not.toBe(optionKey(a))
+    expect(optionKey(journey([walk, leg({ route: '1' })], { firstDeparture: '2026-12-08T08:50:00+01:00' }))).not.toBe(optionKey(a))
+  })
+
+  it('counts the minutes from leaving to arriving', () => {
+    expect(optionMinutes(journey([walk]))).toBe(50)
+  })
+
+  it('falls back to the recommended journey when the server sends no list', () => {
+    const only = journey([walk])
+    const plan = { leave: only } as RoutePlanDto
+    expect(journeyOptions(plan)).toEqual([only])
+    expect(journeyOptions({ leave: null } as RoutePlanDto)).toEqual([])
+    expect(journeyOptions({ leave: only, options: [only, journey([walk])] } as RoutePlanDto)).toHaveLength(2)
+  })
+
+  it('puts the recommended journey first and the rest from the quickest', () => {
+    const at = (leaveAt: string, arrivesAt: string, transfers = 0) => journey([walk, leg()], { leaveAt, arrivesAt, transfers })
+    const recommended = at('2026-12-08T08:40:00+01:00', '2026-12-08T09:20:00+01:00') // 40 min
+    const slow = at('2026-12-08T08:20:00+01:00', '2026-12-08T09:20:00+01:00') // 60 min
+    const quick = at('2026-12-08T08:50:00+01:00', '2026-12-08T09:20:00+01:00', 1) // 30 min
+    expect(sortedOptions([recommended, slow, quick])).toEqual([recommended, quick, slow])
+    expect(sortedOptions([])).toEqual([])
+  })
+
+  it('labels the recommended, the fastest and the one with the fewest transfers', () => {
+    const at = (leaveAt: string, transfers: number) => journey([walk, leg()], { leaveAt, arrivesAt: '2026-12-08T09:20:00+01:00', transfers })
+    const direct = at('2026-12-08T08:40:00+01:00', 0) // 40 min, recommended
+    const quick = at('2026-12-08T08:50:00+01:00', 1) // 30 min
+    expect(optionBadges([direct, quick])).toEqual([['Recommended', 'Fewest transfers'], ['Fastest']])
+    expect(optionBadges([direct])).toEqual([['Recommended']])
+  })
+
+  it('gives no "fastest" or "fewest" label when the options do not differ', () => {
+    const same = journey([walk, leg()])
+    expect(optionBadges([same, journey([walk, leg()])])).toEqual([['Recommended'], []])
   })
 })

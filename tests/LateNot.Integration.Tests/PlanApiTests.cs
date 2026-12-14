@@ -60,6 +60,24 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
     }
 
     [Fact]
+    public async Task Lists_every_journey_that_arrives_in_time_with_the_recommended_one_first()
+    {
+        var client = ClientFor(Guid.NewGuid());
+        var home = await CreatePlace(client, "Home");
+        var uni = await CreatePlace(client, "Uni");
+        await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
+        var evt = await CreateEvent(client, uni.Id, arriveEarly: 10);
+        _planner.Result = [BusTrip(Instant.FromUtc(2026, 11, 24, 8, 0), route: "17"), BusTrip(Instant.FromUtc(2026, 11, 24, 8, 30))];
+
+        var plan = await client.GetFromJsonAsync<PlanResponse>($"/events/{evt.Id}/plan");
+
+        Assert.Equal(2, plan!.Options!.Count);
+        Assert.Equal(plan.Leave!.LeaveAt, plan.Options[0].LeaveAt);          // the recommended journey is also Leave
+        Assert.True(plan.Options[0].LeaveAt >= plan.Options[1].LeaveAt);     // the later leave time comes first
+        Assert.All(plan.Options, o => Assert.Contains(o.Legs, l => l.Mode == "Bus" && l.Geometry is not null));
+    }
+
+    [Fact]
     public async Task Walking_legs_use_the_users_place_names_not_otps_generic_labels()
     {
         var client = ClientFor(Guid.NewGuid());
@@ -288,13 +306,13 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
         Assert.Null(plan!.Leave);
     }
 
-    private static Itinerary BusTrip(Instant departs, string firstFrom = "Home", string lastTo = "Uni") => new(
+    private static Itinerary BusTrip(Instant departs, string firstFrom = "Home", string lastTo = "Uni", string route = "160") => new(
         departs - Duration.FromMinutes(10), departs + Duration.FromMinutes(25), Duration.FromMinutes(15), Duration.Zero, 0,
         [
             new Leg(LegMode.Walk, departs - Duration.FromMinutes(10), departs, departs - Duration.FromMinutes(10),
                 new JourneyPlace(firstFrom, default, null), new JourneyPlace("Stop", default, "s1"), null, null, null),
             new Leg(LegMode.Bus, departs, departs + Duration.FromMinutes(20), departs,
-                new JourneyPlace("Stop", new GeoPoint(52.23, 21.0), "s1"), new JourneyPlace("Last stop", new GeoPoint(52.24, 21.02), "s2"), "160", "t1", "Centrum",
+                new JourneyPlace("Stop", new GeoPoint(52.23, 21.0), "s1"), new JourneyPlace("Last stop", new GeoPoint(52.24, 21.02), "s2"), route, "t1", "Centrum",
                 Geometry: "_p~iF~ps|U_ulLnnqC"),
             new Leg(LegMode.Walk, departs + Duration.FromMinutes(20), departs + Duration.FromMinutes(25), departs + Duration.FromMinutes(20),
                 new JourneyPlace("Last stop", default, "s2"), new JourneyPlace(lastTo, default, null), null, null, null),

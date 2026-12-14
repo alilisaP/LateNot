@@ -141,6 +141,23 @@ describe('Calendar: adding an event', () => {
     expect(within(dialog('New event')).getByLabelText('Date')).toHaveValue('2026-12-09')
   })
 
+  it('offers another add button below the list when the day already has events', async () => {
+    setup()
+    await screen.findByRole('button', { name: /10:15 Lecture/ })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add another event' }))
+
+    expect(within(dialog('New event')).getByLabelText('Date')).toHaveValue('2026-12-08')
+  })
+
+  it('has no "add another" button on an empty day, where the big one is', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: '9 December, no events' }))
+
+    await screen.findByRole('button', { name: 'Add an event' })
+    expect(screen.queryByRole('button', { name: 'Add another event' })).not.toBeInTheDocument()
+  })
+
   it('saves what was entered, in Warsaw time, and shows the event', async () => {
     const created = makeEventDto({ id: 'new', title: 'Gym' })
     const { sent } = setup({ extra: { 'POST /api/events': created } })

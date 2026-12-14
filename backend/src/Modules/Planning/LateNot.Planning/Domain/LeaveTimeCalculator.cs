@@ -61,6 +61,35 @@ public static class LeaveTimeCalculator
     /// </summary>
     public static readonly Duration DefaultTolerance = Duration.FromMinutes(5);
 
+    /// <summary>
+    /// A walk-only journey that takes much longer than the fastest ride is no real choice (the planner offers it as a
+    /// fallback): it is dropped. A short walk stays, and so does a walk when there is nothing else.
+    /// </summary>
+    public static readonly double PointlessWalkFactor = 1.5;
+
+    private static IReadOnlyList<Itinerary> WithoutPointlessWalks(IReadOnlyList<Itinerary> itineraries)
+    {
+        var rides = itineraries.Where(i => i.Legs.Any(l => l.IsTransit)).ToList();
+        if (rides.Count == 0) return itineraries;
+
+        var fastestRide = rides.Min(i => i.End - i.Start);
+        return itineraries
+            .Where(i => i.Legs.Any(l => l.IsTransit) || i.End - i.Start <= fastestRide * PointlessWalkFactor)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The same rides at different times (tram 17 at 07:37 and again at 07:46) are one route, not two choices: only the one
+    /// that leaves latest and still arrives in time is kept. Different lines, or the same lines in another order, stay apart.
+    /// </summary>
+    private static List<LeavePlan> OneTripPerRoute(List<LeavePlan> plans) => plans
+        .GroupBy(p => RouteKey(p.Itinerary))
+        .Select(g => g.OrderByDescending(p => p.LeaveAt).First())
+        .ToList();
+
+    private static string RouteKey(Itinerary itinerary) =>
+        string.Join('>', itinerary.Legs.Where(l => l.IsTransit).Select(l => $"{l.Mode}:{l.RouteShortName}"));
+
     private static Instant Max(Instant value, Instant? floor) => floor is { } f && f > value ? f : value;
 
     /// <summary>The recommended itinerary, or null when none arrives in time. See <see cref="Rank"/>.</summary>
@@ -91,11 +120,12 @@ public static class LeaveTimeCalculator
     public static IReadOnlyList<LeavePlan> Rank(
         IEnumerable<Itinerary> itineraries, Duration buffer, Instant arriveBy, Duration? tolerance = null, Instant? notBefore = null)
     {
-        var plans = itineraries
+        var plans = WithoutPointlessWalks(itineraries.ToList())
             .Where(i => i.End <= arriveBy)
             .Select(i => Calculate(i, buffer, arriveBy, notBefore))
             .Where(p => notBefore is not { } floor || p.FirstDeparture - p.WalkToStop >= floor)
             .ToList();
+        plans = OneTripPerRoute(plans);
         if (plans.Count == 0) return [];
 
         var latest = plans.Max(p => p.LeaveAt);

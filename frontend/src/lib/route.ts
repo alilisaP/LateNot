@@ -1,4 +1,4 @@
-import type { RouteLegDto, RoutePlanDto } from '../api/route'
+import type { RouteLegDto, RouteLeaveDto, RoutePlanDto } from '../api/route'
 import { vehicleName } from './plan'
 import { decodePolyline, type LngLat } from './polyline'
 
@@ -120,4 +120,52 @@ export function legExit(leg: RouteLegDto): string | null {
 /** How long a leg takes, never shown as 0. */
 export function legMinutes(leg: RouteLegDto): number {
   return Math.max(1, Math.round((new Date(leg.end).getTime() - new Date(leg.start).getTime()) / 60_000))
+}
+
+/** The rides of a journey in order, as short names: "Tram 1 → Metro M1 → Metro M2". A walk-only journey is "Walk". */
+export function optionRoute(leave: RouteLeaveDto): string {
+  const rides = leave.legs.filter((l) => l.mode !== 'Walk').map(legTitle)
+  return rides.length > 0 ? rides.join(' → ') : 'Walk'
+}
+
+/** Tells one journey from another across refreshes (leave times shift a little): the rides and when the first one departs. */
+export function optionKey(leave: RouteLeaveDto): string {
+  return `${leave.firstDeparture}|${leave.legs.filter((l) => l.mode !== 'Walk').map((l) => `${l.mode}${l.route ?? ''}`).join('>')}`
+}
+
+/** How long the whole journey takes, from walking out of the door to arriving. */
+export function optionMinutes(leave: RouteLeaveDto): number {
+  return Math.max(1, Math.round((new Date(leave.arrivesAt).getTime() - new Date(leave.leaveAt).getTime()) / 60_000))
+}
+
+/** The journeys to offer: every option, or just the recommended one from a server that sends no list. */
+export function journeyOptions(plan: RoutePlanDto): RouteLeaveDto[] {
+  if (plan.options && plan.options.length > 0) return plan.options
+  return plan.leave ? [plan.leave] : []
+}
+
+/** The recommended journey first (it is what the reminders use), then the rest from the quickest door to door. */
+export function sortedOptions(options: RouteLeaveDto[]): RouteLeaveDto[] {
+  const [recommended, ...rest] = options
+  if (!recommended) return []
+  return [recommended, ...rest.sort((a, b) => optionMinutes(a) - optionMinutes(b) || b.leaveAt.localeCompare(a.leaveAt))]
+}
+
+/**
+ * Short labels for the cards, in the order of <paramref name="options"/> (as sortedOptions gives them): the first is
+ * "Recommended"; the quickest is "Fastest" and the one with the fewest transfers "Fewest transfers", when that tells it apart.
+ */
+export function optionBadges(options: RouteLeaveDto[]): string[][] {
+  const badges: string[][] = options.map((_, i) => (i === 0 ? ['Recommended'] : []))
+  if (options.length < 2) return badges
+
+  const quickest = Math.min(...options.map(optionMinutes))
+  const fastest = options.findIndex((o) => optionMinutes(o) === quickest)
+  const slowest = Math.max(...options.map(optionMinutes))
+  if (quickest < slowest) badges[fastest]?.push('Fastest')
+
+  const fewest = Math.min(...options.map((o) => o.transfers))
+  const most = Math.max(...options.map((o) => o.transfers))
+  if (fewest < most) badges[options.findIndex((o) => o.transfers === fewest)]?.push('Fewest transfers')
+  return badges
 }
