@@ -11,17 +11,15 @@ using NodaTime;
 
 namespace LateNot.Notifications.Features.Reminders;
 
-/// <param name="Lookahead">Alerts are only raised when leaving is at most this far away; before that the plan may still change.</param>
-/// <param name="MaxListed">More notices than this are summed up as "+N more" so one message never becomes a wall of text.</param>
+/// <param name="Lookahead">Alerts are raised only when leaving is at most this far away.</param>
+/// <param name="MaxListed">More notices than this are summed up as "+N more".</param>
 internal sealed record AlertRules(Duration Lookahead, int MaxListed)
 {
     public static readonly AlertRules Default = new(Duration.FromHours(12), 3);
 }
 
-/// <summary>Where the alerts the user was already told about are kept.</summary>
 internal interface IAlertNoticeStore
 {
-    /// <summary>The stored notices for these alert ids, tracked so changes are saved by <see cref="SaveAsync"/>.</summary>
     Task<IReadOnlyList<AlertNotice>> GetAsync(IReadOnlyCollection<string> alertIds, CancellationToken ct = default);
 
     void Add(AlertNotice notice);
@@ -44,21 +42,17 @@ internal sealed class EfAlertNoticeStore(NotificationsDbContext db) : IAlertNoti
         }
         catch (DbUpdateException)
         {
-            // The unique (owner, alert) index fired: an earlier tick announced it already. Forget our copies; the stored ones win.
+            // Another tick announced it first: drop our copies, the stored ones win.
             foreach (var entry in db.ChangeTracker.Entries<AlertNotice>().Where(e => e.State == EntityState.Added).ToList())
                 entry.State = EntityState.Detached;
         }
     }
 }
 
-/// <summary>
-/// Tells the user about service alerts (detours, stop closures, changed timetables) on the lines of their planned journey.
-/// Each alert is announced once, and again only if its text changes. One message bundles everything new for a journey.
-/// </summary>
+/// <summary>Announces service alerts on the journey's lines once each (again if edited), bundled in one message.</summary>
 internal sealed class AlertNotifier(
     ILiveAlerts alerts, IAlertNoticeStore store, INotificationChannel channel, ILogger<AlertNotifier> logger)
 {
-    /// <returns>Whether a message was sent.</returns>
     public async Task<bool> NotifyAsync(EventForPlanning evt, LeaveInfo plan, Instant now, CancellationToken ct = default)
     {
         var rules = AlertRules.Default;
@@ -89,7 +83,7 @@ internal sealed class AlertNotifier(
             return false;
         }
 
-        // Everything in the message counts as told, including the ones summed up as "+N more".
+        // Notices summed up as "+N more" count as told too.
         foreach (var alert in fresh)
         {
             var fingerprint = FingerprintOf(alert);
@@ -101,7 +95,7 @@ internal sealed class AlertNotifier(
         return true;
     }
 
-    /// <summary>Changes with the title or the text, so an edited alert is announced again but an unchanged one never is.</summary>
+    /// <summary>Changes with the title or text, so an edited alert is announced again.</summary>
     internal static string FingerprintOf(LineAlert alert) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{alert.Header}\n{alert.Description}")))[..16];
 }

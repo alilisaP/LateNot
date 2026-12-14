@@ -3,7 +3,7 @@ using NodaTime;
 
 namespace LateNot.Live.Features.Trips;
 
-/// <summary>The currently loaded timetables. The reload worker writes; the rest reads. The index is replaced as a whole.</summary>
+/// <summary>The loaded timetables; the reload worker writes, the index is replaced whole.</summary>
 public sealed class ScheduleIndexHolder
 {
     private readonly object _gate = new();
@@ -17,7 +17,7 @@ public sealed class ScheduleIndexHolder
     public bool IsLoaded { get { lock (_gate) return _loaded; } }
     public string? LastError { get { lock (_gate) return _error; } }
 
-    /// <summary>Whether the timetables have to be read again: nothing loaded yet, the file changed, or the days we need moved on.</summary>
+    /// <summary>Whether to reload: nothing loaded, the file changed, or the needed days moved on.</summary>
     public bool NeedsReload(DateTime sourceWriteTimeUtc, IReadOnlyList<LocalDate> wantedDates)
     {
         lock (_gate)
@@ -36,7 +36,7 @@ public sealed class ScheduleIndexHolder
         }
     }
 
-    /// <summary>Keeps whatever is loaded (an old timetable beats none) and remembers why the reload failed.</summary>
+    /// <summary>Keeps what is loaded (an old timetable beats none) and records why the reload failed.</summary>
     public void RecordError(string error)
     {
         lock (_gate) _error = error;

@@ -321,7 +321,6 @@ public class GtfsPathResolverTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    // GtfsPathResolver is internal to the module and visible to this project.
     private static string? Resolve(string? configured, params string[] starts) =>
         LateNot.Live.Features.Trips.GtfsPathResolver.Resolve(configured, starts);
 

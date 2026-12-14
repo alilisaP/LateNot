@@ -18,7 +18,7 @@ function Swatch({ name }: { name: string }) {
       <span className="size-10 shrink-0 rounded-xl border border-line" style={{ background: `var(--color-${name})` }} />
       <div className="text-sm leading-tight">
         <p className="font-extrabold">{name}</p>
-        {/* The hex value comes from the browser, so this page can never disagree with the style sheet. */}
+        {/* The hex comes from the browser, so it cannot disagree with the style sheet. */}
         <p
           className="text-muted"
           ref={(el) => {
@@ -39,7 +39,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-/** Every building block on one page, so the theme can be judged on a real phone. Development only. */
+/** Every building block on one page, for judging the theme on a phone. Development only. */
 export function DesignPage() {
   const [repeat, setRepeat] = useState('none')
 

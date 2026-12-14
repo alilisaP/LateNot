@@ -3,7 +3,7 @@ import { cx } from '../../lib/cx'
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { selected?: boolean }
 
-/** A filter/choice chip, e.g. "none / daily / weekly" when adding an event. */
+/** A choice chip, e.g. "none / daily / weekly". */
 export function Chip({ selected = false, className, type = 'button', ...rest }: Props) {
   return (
     <button

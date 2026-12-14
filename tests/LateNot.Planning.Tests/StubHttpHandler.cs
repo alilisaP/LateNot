@@ -3,7 +3,6 @@ using System.Text;
 
 namespace LateNot.Planning.Tests;
 
-/// <summary>Returns a canned response and records the last request body.</summary>
 internal sealed class StubHttpHandler(HttpStatusCode status, string responseJson) : HttpMessageHandler
 {
     public string? LastRequestBody { get; private set; }

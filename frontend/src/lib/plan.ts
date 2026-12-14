@@ -3,7 +3,7 @@ import type { StatusTone } from '../components/ui/StatusPill'
 
 export type Pill = { tone: StatusTone; label: string }
 
-/** The colour and words for a plan's status: always both, so the meaning never depends on colour alone. */
+/** The colour and words of a plan's status: both, never colour alone. */
 export function planPill(plan: DayPlan): Pill {
   switch (plan.status) {
     case 'onTime':
@@ -23,7 +23,7 @@ export function planPill(plan: DayPlan): Pill {
   }
 }
 
-/** What people call the vehicles: "Metro", not the planner's "Subway". */
+/** What people call the vehicles: "Metro", not "Subway". */
 export function vehicleName(mode: string): string {
   if (mode === 'Subway') return 'Metro'
   if (mode === 'Rail') return 'Train'
@@ -31,14 +31,14 @@ export function vehicleName(mode: string): string {
   return mode
 }
 
-/** "Tram 17 → Bus 181", or an empty string for a walk. */
+/** "Tram 17 → Bus 181"; empty for a walk. */
 export function rideSummary(rides: Ride[]): string {
   return rides.map((r) => (r.line ? `${vehicleName(r.mode)} ${r.line}` : vehicleName(r.mode))).join(' → ')
 }
 
 export type IconKind = 'tram' | 'bus' | 'metro' | 'train' | 'walk' | 'none'
 
-/** Which icon an event's row shows: the first vehicle you take, a walk, or none when there is no journey. */
+/** The icon of an event's row: the first vehicle, a walk, or none. */
 export function planIconKind(plan: DayPlan | null): IconKind {
   if (!plan || plan.leaveAt === null) return 'none'
   switch (plan.rides[0]?.mode) {
@@ -55,12 +55,11 @@ export function planIconKind(plan: DayPlan | null): IconKind {
   }
 }
 
-/** The route screen takes the event, and which occurrence of it (a recurring event has many), from the address. */
+/** The route screen takes the event and occurrence from the address. */
 export function routeLink(event: DayEvent): string {
   return `/route?event=${event.eventId}&at=${encodeURIComponent(event.start)}`
 }
 
-/** "1 notice", "3 notices" */
 export function noticeText(count: number): string {
   return count === 1 ? '1 notice' : `${count} notices`
 }

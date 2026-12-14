@@ -5,10 +5,8 @@ using NodaTime;
 namespace LateNot.Notifications.Features.Reminders;
 
 /// <summary>
-/// Remembers planned leave times (per occurrence) so a 30-second tick does not hit the journey planner every time.
-/// Far from the leave time a plan is kept for <c>ttl</c> (minutes); once leaving is near it is kept only for <c>nearTtl</c>
-/// (seconds), because that is when live delays change the plan and the user needs to hear about it quickly.
-/// "No plan" results are cached too. Failures are not cached.
+/// Caches plans per occurrence so each tick does not hit the planner: long when leaving is far off, short when it is near
+/// (live delays matter then). "No plan" is cached too, failures are not.
 /// </summary>
 internal sealed class LeaveInfoCache(Duration ttl, Duration? nearTtl = null, Duration? nearWindow = null)
 {

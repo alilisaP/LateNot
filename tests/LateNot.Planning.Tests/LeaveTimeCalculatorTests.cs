@@ -166,7 +166,6 @@ public class LeaveTimeCalculatorTests
         Assert.Equal(Duration.Zero, chosen.Slack);
     }
 
-    // --- ranking within the tolerance window ---
 
     [Fact]
     public void A_direct_trip_beats_a_trip_with_transfers_that_leaves_only_a_little_later()
@@ -290,7 +289,6 @@ public class LeaveTimeCalculatorTests
         Assert.Same(withTransfer, chosen!.Itinerary);
     }
 
-    // --- not before: the previous event keeps the user until a certain time ---
 
     [Fact]
     public void Leave_time_is_raised_to_the_earliest_possible_moment_to_set_off()

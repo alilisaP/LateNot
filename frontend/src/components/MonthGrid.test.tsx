@@ -15,7 +15,7 @@ describe('MonthGrid', () => {
     show()
     expect(screen.getAllByRole('button')).toHaveLength(42)
     expect(screen.getByText('Mon')).toBeInTheDocument()
-    expect(screen.getAllByRole('button')[0]).toHaveAccessibleName(/^30 November/) // the Monday before 1 December
+    expect(screen.getAllByRole('button')[0]).toHaveAccessibleName(/^30 November/)
   })
 
   it('says in words how many events a day has, and which day is today', () => {

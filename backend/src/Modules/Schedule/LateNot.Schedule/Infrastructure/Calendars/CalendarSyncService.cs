@@ -5,9 +5,8 @@ using NodaTime;
 
 namespace LateNot.Schedule.Infrastructure.Calendars;
 
-/// <param name="Created">New events stored.</param>
-/// <param name="Unresolved">Locations that could not be placed on the map; their events were not imported.</param>
-/// <param name="Pending">Locations not looked up yet in this run; a later sync continues.</param>
+/// <param name="Unresolved">Locations that could not be placed; their events were not imported.</param>
+/// <param name="Pending">Locations not looked up yet; a later sync continues.</param>
 public sealed record SyncReport(
     int Created, int Updated, int Removed, int SkippedNoLocation, int SkippedPast, int AllDaySkipped, int CancelledSkipped,
     IReadOnlyList<string> Unresolved, int Pending);
@@ -19,20 +18,19 @@ public sealed class CalendarSyncOptions
     public bool Enabled { get; set; } = true;
     public int IntervalMinutes { get; set; } = 30;
 
-    /// <summary>Geocoding takes about a second a lookup, so a run does only this many new ones and carries on next time.</summary>
+    /// <summary>Lookups per run (about a second each); the rest wait for the next run.</summary>
     public int MaxNewLookupsPerRun { get; set; } = 20;
 }
 
 /// <summary>
-/// Makes the user's events match a calendar feed: events with a usable location are created or updated, events that
-/// left the feed (or lost their location) are removed. Past events are not imported, but ones already imported stay.
-/// A failed fetch or an unreadable feed changes nothing, so a broken link never wipes the schedule.
+/// Makes the user's events match a feed: usable events are created or updated, ones that left the feed are removed.
+/// A failed fetch or unreadable feed changes nothing.
 /// </summary>
 internal sealed class CalendarSyncService(
     ScheduleDbContext db, ICalendarFetcher fetcher, LocationResolver resolver, IClock clock,
     Microsoft.Extensions.Options.IOptions<CalendarSyncOptions> options, ILogger<CalendarSyncService> logger)
 {
-    /// <summary>Events that ended within this long ago are still imported (they may be the "previous event" of a chain).</summary>
+    /// <summary>Events that ended this recently are still imported: they may be the previous event of a chain.</summary>
     private static readonly Duration PastGrace = Duration.FromDays(1);
 
     private static readonly Duration SeriesLookahead = Duration.FromDays(366 * 2);
@@ -98,7 +96,6 @@ internal sealed class CalendarSyncService(
         var gone = existing.Where(kv => !seen.Contains(kv.Key)).Select(kv => kv.Value).ToList();
         db.Events.RemoveRange(gone);
 
-        // Count a location once however many events share it.
         source.RecordSuccess(now, unresolved, pending);
         await db.SaveChangesAsync(ct);
 
@@ -109,7 +106,6 @@ internal sealed class CalendarSyncService(
         return new SyncReport(created, updated, gone.Count, noLocation, past, parsed.AllDaySkipped, parsed.CancelledSkipped, unresolved, pending);
     }
 
-    /// <summary>A one-off that ended before the cutoff, or a series with no occurrence left from it on.</summary>
     private static bool IsOver(CalendarEntry entry, Instant cutoff)
     {
         if (entry.RecurrenceRule is null) return entry.End < cutoff;

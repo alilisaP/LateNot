@@ -7,7 +7,7 @@ import { mockApi, problem } from '../test/mockApi'
 import { renderApp } from '../test/render'
 import { CalendarPage } from './CalendarPage'
 
-// 08:52 on Tuesday 8 December 2026 in Warsaw. Only the clock is faked, so loading and clicking behave as they do for real.
+// 08:52 on Tuesday 8 December 2026 in Warsaw; only the clock is faked.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(NOW))
@@ -17,7 +17,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The lecture as one row of the day (an upcoming event with a plan). */
 const lectureRow = makeEvent()
 
 type Setup = { dto?: EventDto; dayEvents?: ReturnType<typeof makeEvent>[]; places?: ReturnType<typeof makePlaces>; extra?: Parameters<typeof mockApi>[0] }
@@ -80,7 +79,7 @@ describe('Calendar: browsing', () => {
     expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Next month' }))
-    expect(screen.getByRole('heading', { name: 'Tuesday, 8 December' })).toBeInTheDocument() // back in the current month: today
+    expect(screen.getByRole('heading', { name: 'Tuesday, 8 December' })).toBeInTheDocument()
   })
 
   it('shows another day on tap, and asks the server for that day', async () => {
@@ -313,7 +312,7 @@ describe('Calendar: an event that does not repeat', () => {
 
     expect(screen.queryByText('This event repeats')).not.toBeInTheDocument()
     expect(within(sheet).getByRole('heading', { name: 'Delete “Lecture”?' })).toBeInTheDocument()
-    expect(sent('DELETE', '/api/events')).toHaveLength(0) // nothing yet
+    expect(sent('DELETE', '/api/events')).toHaveLength(0)
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Delete' }))
 
@@ -343,7 +342,6 @@ describe('Calendar: an event that does not repeat', () => {
   })
 })
 
-/** Every Tuesday at 10:15 since 6 October (summer time); the tapped date is 8 December (winter time). */
 const weekly = makeEventDto({
   startUtc: '2026-10-06T08:15:00+00:00', endUtc: '2026-10-06T09:45:00+00:00', recurrenceRule: 'FREQ=WEEKLY;BYDAY=TU', notes: 'room 3',
 })
@@ -365,7 +363,7 @@ describe('Calendar: a repeating event asks "just this one, or all of them?"', ()
     expect(within(sheet).getByRole('heading', { name: 'This event repeats' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Just this one (Tuesday, 8 December)' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'All events in the series' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: /Edit/ })).not.toBeInTheDocument() // no form until a choice is made
+    expect(screen.queryByRole('dialog', { name: /Edit/ })).not.toBeInTheDocument()
   })
 
   it('changes just this one: the form is for that date, cannot repeat, and saves to the occurrence', async () => {
@@ -386,7 +384,7 @@ describe('Calendar: a repeating event asks "just this one, or all of them?"', ()
 
     await waitFor(() => expect(sent('PUT', '/api/events/e1/occurrences')).toHaveLength(1))
     const request = sent('PUT', '/api/events/e1/occurrences')[0]
-    expect(decodeURIComponent(request.path)).toBe(`/api/events/e1/occurrences/${occurrenceUtc}`) // sent percent-encoded, the server decodes it
+    expect(decodeURIComponent(request.path)).toBe(`/api/events/e1/occurrences/${occurrenceUtc}`)
     expect(request.body).toMatchObject({ start: '2026-12-08T13:00:00+01:00', end: '2026-12-08T14:30:00+01:00', recurrenceRule: null })
   })
 
@@ -449,7 +447,7 @@ describe('Calendar: a repeating event asks "just this one, or all of them?"', ()
 
     await waitFor(() => expect(sent('DELETE', '/api/events/e1/occurrences')).toHaveLength(1))
     expect(decodeURIComponent(sent('DELETE', '/api/events/e1/occurrences')[0].path)).toBe(`/api/events/e1/occurrences/${occurrenceUtc}`)
-    expect(sent('DELETE', '/api/events/e1').filter((c) => c.path === '/api/events/e1')).toHaveLength(0) // the series is untouched
+    expect(sent('DELETE', '/api/events/e1').filter((c) => c.path === '/api/events/e1')).toHaveLength(0)
   })
 
   it('asks once more before deleting the whole series', async () => {
@@ -460,7 +458,7 @@ describe('Calendar: a repeating event asks "just this one, or all of them?"', ()
     await userEvent.click(within(sheet).getByRole('button', { name: 'All events in the series' }))
 
     expect(within(sheet).getByRole('heading', { name: 'Delete every “Lecture”?' })).toBeInTheDocument()
-    expect(sent('DELETE', '/api/events')).toHaveLength(0) // nothing deleted yet
+    expect(sent('DELETE', '/api/events')).toHaveLength(0)
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Delete all' }))
 

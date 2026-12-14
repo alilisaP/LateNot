@@ -12,7 +12,7 @@ public class DelayEstimatorTests
 
     private static Instant At(int hour, int minute, int second = 0) => DayStart + Duration.FromSeconds(hour * 3600 + minute * 60 + second);
 
-    /// <summary>Stops on one meridian; 0.01 degrees of latitude is about 1.1 km. Each tuple is (latitude, time of day in seconds).</summary>
+    /// <summary>Stops on one meridian; 0.01° of latitude is about 1.1 km. Tuples are (latitude, seconds of day).</summary>
     private static ScheduledTrip Trip(params (double Lat, int Seconds)[] stops)
     {
         var table = new StopTable(
@@ -25,7 +25,6 @@ public class DelayEstimatorTests
 
     private static readonly int Ten = 10 * 3600;
 
-    // Stops 1.1 km apart, three minutes between them.
     private static ScheduledTrip Line() => Trip((52.20, Ten), (52.21, Ten + 180), (52.22, Ten + 360));
 
     [Fact]
@@ -102,14 +101,12 @@ public class DelayEstimatorTests
     [Fact]
     public void A_vehicle_far_from_the_route_has_no_estimate()
     {
-        // About 1.4 km east of the line.
         Assert.Null(DelayEstimator.Estimate(Line(), At(10, 1, 30), 52.205, 21.02));
     }
 
     [Fact]
     public void A_vehicle_slightly_off_the_line_still_counts()
     {
-        // 0.001 degrees of longitude is about 68 m at this latitude.
         var estimate = DelayEstimator.Estimate(Line(), At(10, 1, 30), 52.205, 21.001)!;
         Assert.InRange(estimate.OffRouteMeters, 60, 75);
     }
@@ -180,12 +177,12 @@ public class GtfsTimeAndTripIdTests
 
     [Fact]
     public void The_service_day_starts_at_one_in_the_morning_on_the_day_the_clocks_go_back()
-        // 2026-10-25: noon is 11:00 UTC (CET), minus 12 hours = 23:00 UTC the day before = 01:00 local (CEST).
+        // 2026-10-25: noon is 11:00 UTC, minus 12 h = 01:00 local.
         => Assert.Equal(Instant.FromUtc(2026, 10, 24, 23, 0), GtfsTime.ServiceDayStart(new LocalDate(2026, 10, 25), Warsaw));
 
     [Fact]
     public void The_service_day_starts_at_23_the_evening_before_on_the_day_the_clocks_go_forward()
-        // 2026-03-29: noon is 10:00 UTC (CEST), minus 12 hours = 22:00 UTC the day before = 23:00 local (CET).
+        // 2026-03-29: noon is 10:00 UTC, minus 12 h = 23:00 local.
         => Assert.Equal(Instant.FromUtc(2026, 3, 28, 22, 0), GtfsTime.ServiceDayStart(new LocalDate(2026, 3, 29), Warsaw));
 
     [Fact]

@@ -1,6 +1,6 @@
 import { dateOf, toWarsawIso } from './zoned'
 
-/** Dates are plain "YYYY-MM-DD" text and months "YYYY-MM": a calendar day has no time zone, and text never shifts by an hour. */
+/** Dates are "YYYY-MM-DD" text and months "YYYY-MM": a day has no time zone. */
 
 const two = (n: number) => String(n).padStart(2, '0')
 
@@ -33,7 +33,7 @@ export function addMonths(month: string, months: number): string {
   return `${moved.getUTCFullYear()}-${two(moved.getUTCMonth() + 1)}`
 }
 
-/** 0 for Monday ... 6 for Sunday: weeks start on Monday in Poland. */
+/** 0 for Monday ... 6 for Sunday. */
 export function weekdayIndex(date: string): number {
   const { y, m, d } = parseDate(date)
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
@@ -43,7 +43,7 @@ export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as con
 
 export type GridDay = { date: string; inMonth: boolean }
 
-/** Six weeks starting on the Monday on or before the 1st, so the grid never changes height from month to month. */
+/** Six weeks from the Monday on or before the 1st, so the grid keeps its height. */
 export function monthGrid(month: string): GridDay[] {
   const first = firstOf(month)
   const start = addDays(first, -weekdayIndex(first))
@@ -53,7 +53,7 @@ export function monthGrid(month: string): GridDay[] {
   })
 }
 
-/** From the start of the grid's first day to the start of the day after its last: what to ask the server for. */
+/** The range to ask the server for: the grid's first day to the day after its last. */
 export function gridRange(month: string): { from: string; to: string } {
   const grid = monthGrid(month)
   return { from: toWarsawIso(grid[0].date, '00:00'), to: toWarsawIso(addDays(grid[41].date, 1), '00:00') }
@@ -61,28 +61,26 @@ export function gridRange(month: string): { from: string; to: string } {
 
 function atNoon(date: string): Date {
   const { y, m, d } = parseDate(date)
-  return new Date(Date.UTC(y, m - 1, d, 12)) // noon is the same calendar day in every zone Warsaw is near
+  return new Date(Date.UTC(y, m - 1, d, 12)) // noon is the same day in every nearby zone
 }
 
-/** "December 2026" */
 export function monthLabel(month: string): string {
   return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(atNoon(firstOf(month)))
 }
 
-/** "Tuesday, 8 December": built from parts so every engine writes it the same way. */
+/** "Tuesday, 8 December", built from parts so every engine writes it alike. */
 export function dayLabel(date: string): string {
   const p = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).formatToParts(atNoon(date))
   const get = (t: Intl.DateTimeFormatPartTypes) => p.find((x) => x.type === t)?.value ?? ''
   return `${get('weekday')}, ${get('day')} ${get('month')}`
 }
 
-/** "8 December", for a button's spoken name. */
 export function shortDayLabel(date: string): string {
   const p = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatToParts(atNoon(date))
   return `${p.find((x) => x.type === 'day')?.value} ${p.find((x) => x.type === 'month')?.value}`
 }
 
-/** How many events start on each date, for the dots under the month grid's days. */
+/** Events starting on each date, for the dots. */
 export function countByDate(events: { startUtc: string }[]): Map<string, number> {
   const counts = new Map<string, number>()
   for (const e of events) {

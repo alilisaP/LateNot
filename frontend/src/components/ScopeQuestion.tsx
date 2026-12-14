@@ -3,7 +3,7 @@ import { Button } from './ui/Button'
 type Props = {
   title: string
   question: string
-  /** Names the date, so the choice is clear: "Just this one (Tuesday, 8 December)". */
+  /** Names the date: "Just this one (Tuesday, 8 December)". */
   thisLabel: string
   onThis: () => void
   onAll: () => void
@@ -11,7 +11,7 @@ type Props = {
   busy?: boolean
 }
 
-/** The question every repeating event asks before it is changed or deleted: just this one, or all of them? */
+/** Asked before a repeating event is changed or deleted: just this one, or all of them? */
 export function ScopeQuestion({ title, question, thisLabel, onThis, onAll, onCancel, busy }: Props) {
   return (
     <div className="flex flex-col gap-3">

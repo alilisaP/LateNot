@@ -21,7 +21,7 @@ public class ReminderMessagesTests
         Guid.NewGuid(), "Lecture", "Home", "PJATK", "Europe/Warsaw",
         LeaveAt: Local(26, 8, 15), EventStart: Local(26, 10, 15), ArriveBy: Local(26, 10, 5), ArrivesAt: arrives, Steps: steps);
 
-    /// <summary>Leave 08:15; walk 9 min to Stokłosy; M1 08:31 to Politechnika (08:51); walk 13 min to PJATK; arrive 09:04.</summary>
+    /// <summary>Leave 08:15; walk 9 min; M1 08:31 to Politechnika (08:51); walk 13 min; arrive 09:04.</summary>
     internal static LeaveInfo Info(string line = "M1", string mode = "Subway") => WithSteps(Local(26, 9, 4),
         Walk("Home", "Stokłosy", Local(26, 8, 22), 9),
         Ride(mode, line, "Młociny", "Stokłosy", "Politechnika", Local(26, 8, 31), 20),
@@ -169,7 +169,6 @@ public class ReminderMessagesTests
         Assert.Equal("10:15 Lecture\nat PJATK\nno route", text);
     }
 
-    // --- fallback line ---
 
     private static LeaveInfo WithFallback(LeaveInfo info, string from, int departH, int departM, Instant arrives) =>
         info with { Fallback = new LeaveFallback(Ride("Subway", "M1", "Młociny", from, "Politechnika", Local(26, departH, departM), 20), arrives) };
@@ -222,7 +221,6 @@ public class ReminderMessagesTests
         Assert.DoesNotContain("If you miss it", text);
     }
 
-    // --- /options ---
 
     [Fact]
     public void Options_lists_each_journey_with_leave_arrive_vehicles_transfers_and_walking()
@@ -259,7 +257,6 @@ public class ReminderMessagesTests
     public void Options_without_any_journey_says_so()
         => Assert.Equal("No journey arrives in time.", ReminderMessages.FormatOptions([]));
 
-    // --- "start getting ready" ---
 
     [Fact]
     public void Get_ready_is_short_and_says_when_the_event_starts_and_when_to_leave()
@@ -289,7 +286,6 @@ public class ReminderMessagesTests
         Assert.DoesNotContain("If you miss it", text);
     }
 
-    // --- chained journeys ---
 
     private static LeaveInfo Chained() => Info() with { OriginName = "Uni", Chain = new LeaveChain("Lecture", Local(26, 8, 10)) };
 

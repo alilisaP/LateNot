@@ -72,7 +72,7 @@ describe('time helpers', () => {
   it('formats a time in Warsaw whatever offset it came with', () => {
     expect(formatTime('2026-12-08T09:15:00+01:00')).toBe('09:15')
     expect(formatTime('2026-12-08T08:15:00Z')).toBe('09:15')
-    expect(formatTime('2026-07-08T08:15:00Z')).toBe('10:15') // summer time
+    expect(formatTime('2026-07-08T08:15:00Z')).toBe('10:15')
     expect(formatTime(new Date('2026-12-08T22:59:00Z'))).toBe('23:59')
     expect(formatTime('2026-12-08T23:00:00Z')).toBe('00:00')
   })

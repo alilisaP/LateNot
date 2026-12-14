@@ -7,7 +7,7 @@ import { mockApi, problem } from '../test/mockApi'
 import { renderApp } from '../test/render'
 import { RoutePage } from './RoutePage'
 
-// The real map needs WebGL, which the test browser lacks: a stand-in shows what it was asked to draw.
+// jsdom has no WebGL: a stand-in shows what it was asked to draw.
 vi.mock('../components/RouteMap', () => ({
   RouteMap: (props: { lines: { mode: string }[]; stops: { name: string }[]; origin: unknown; destination: unknown }) => (
     <div role="region" aria-label="Route map">
@@ -16,7 +16,7 @@ vi.mock('../components/RouteMap', () => ({
   ),
 }))
 
-// Only the clock is faked (08:52 in Warsaw): timers and promises stay real.
+// Only the clock is faked (08:52 Warsaw).
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(NOW))
@@ -84,7 +84,6 @@ describe('Route: a given event', () => {
     expect(within(first).getByText('15 min')).toBeInTheDocument()
     expect(within(second).getByText('Tram 17')).toBeInTheDocument()
     expect(within(second).getByText('from Stawki · towards Wilanów')).toBeInTheDocument()
-    // The headsign is where the tram ends up, not where you get off: your stop is said on its own line.
     expect(within(second).getByText('Get off at PJATK stop')).toBeInTheDocument()
     expect(within(second).getByText('arr. 09:55')).toBeInTheDocument()
     expect(within(first).queryByText(/Get off/)).not.toBeInTheDocument()
@@ -233,7 +232,7 @@ describe('Route: the centre button, with no event given', () => {
     expect(await screen.findByText(/Dentist · 10:15/)).toBeInTheDocument()
     expect(sent('GET', '/api/events/')).toHaveLength(1)
     expect(sent('GET', '/api/events/e2/plan')[0].query.get('at')).toBe('2026-12-08T14:00:00+01:00')
-    expect(sent('GET', '/api/days/')).toHaveLength(0) // today had one, so tomorrow was never looked at
+    expect(sent('GET', '/api/days/')).toHaveLength(0)
   })
 
   it("looks at tomorrow when nothing is left today", async () => {

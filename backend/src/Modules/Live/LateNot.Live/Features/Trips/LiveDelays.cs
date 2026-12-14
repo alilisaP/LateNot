@@ -2,7 +2,6 @@ using LateNot.Live.Contracts;
 
 namespace LateNot.Live.Features.Trips;
 
-/// <summary>Implements the Live contract on top of <see cref="TripTracker"/>.</summary>
 internal sealed class LiveDelays(TripTracker tracker) : ILiveDelays
 {
     public TripDelay? GetDelay(string tripId)

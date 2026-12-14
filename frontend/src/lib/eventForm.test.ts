@@ -7,7 +7,7 @@ const series: EventDto = {
   timeZoneId: 'Europe/Warsaw', arriveEarlyMinutes: 10, notes: 'room 3', recurrenceRule: 'FREQ=WEEKLY;BYDAY=MO', sourceId: null,
 }
 const oneOff: EventDto = { ...series, recurrenceRule: null }
-const occurrence = { start: '2026-12-07T09:00:00+00:00', end: '2026-12-07T10:30:00+00:00' } // Monday 7 December, 10:00-11:30 (winter)
+const occurrence = { start: '2026-12-07T09:00:00+00:00', end: '2026-12-07T10:30:00+00:00' }
 
 const values = (overrides: Partial<FormValues> = {}): FormValues => ({
   title: 'Gym', placeId: 'p1', date: '2026-12-08', start: '18:00', end: '19:00', repeat: 'none', arriveEarly: 0, notes: '', ...overrides,

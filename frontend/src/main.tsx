@@ -11,7 +11,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: shouldRetry, staleTime: 30_000 } },
 })
 
-// The service worker keeps the app shell (and, later, the last schedule) available offline and updates itself.
+// The service worker keeps the app shell available offline and updates itself.
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(

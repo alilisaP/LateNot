@@ -330,7 +330,7 @@ public class LiveReplanningTests
         Assert.Null(status.OnTime);
         Assert.Equal(At(9, 7), status.Late!.ArrivesAt);
         Assert.True(status.Late.ArrivesAt > status.Late.ArriveBy);
-        Assert.Null(await provider.GetLeaveInfoAsync(Meeting.Id, Start)); // the old call still means "nothing in time"
+        Assert.Null(await provider.GetLeaveInfoAsync(Meeting.Id, Start));
     }
 
     [Fact]

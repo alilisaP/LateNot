@@ -3,17 +3,10 @@ using NodaTime;
 
 namespace LateNot.Notifications.Domain;
 
-/// <summary>
-/// A reminder that was sent. An occurrence is identified by its event and its start time; the unique
-/// (EventId, OccurrenceStart, Stage) index makes sending idempotent: after a restart or a double tick, the same
-/// stage is never sent twice for an occurrence, while each date of a recurring event gets its own reminders.
-/// </summary>
+/// <summary>A reminder that was sent. The unique (EventId, OccurrenceStart, Stage) index makes sending idempotent.</summary>
 public class NotificationLogEntry : IOwnedByUser
 {
-    /// <summary>
-    /// <see cref="OccurrenceStart"/> of rows written before recurring events existed. Those events were one-offs,
-    /// so such a row counts for the event's only occurrence whatever its start is.
-    /// </summary>
+    /// <summary>Marks rows from before recurring events: they match the event's only occurrence.</summary>
     public static readonly Instant LegacyOccurrence = Instant.FromUnixTimeSeconds(0);
 
     private NotificationLogEntry() { }

@@ -4,10 +4,7 @@ using NodaTime;
 
 namespace LateNot.Notifications.Domain;
 
-/// <summary>
-/// Connects a user to their Telegram chat. The chat is trusted only after the user proves they control
-/// the app by sending the one-time code it issued, so a stranger who finds the bot cannot claim it.
-/// </summary>
+/// <summary>Connects a user to their Telegram chat; trusted only after the one-time code is sent from it.</summary>
 public class TelegramLink : IOwnedByUser
 {
     public static readonly Duration CodeLifetime = Duration.FromMinutes(10);
@@ -23,7 +20,6 @@ public class TelegramLink : IOwnedByUser
     public Guid Id { get; private set; }
     public Guid OwnerId { get; private set; }
 
-    /// <summary>Telegram chat id once linked; null while only a code is pending.</summary>
     public long? ChatId { get; private set; }
 
     public string? PendingCode { get; private set; }
@@ -32,7 +28,7 @@ public class TelegramLink : IOwnedByUser
 
     public bool IsLinked => ChatId is not null;
 
-    /// <summary>A new random code, e.g. <c>K7M2QX9D</c> (no look-alike characters).</summary>
+    /// <summary>A random code without look-alike characters.</summary>
     public static string NewCode()
     {
         const string alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -42,7 +38,7 @@ public class TelegramLink : IOwnedByUser
         });
     }
 
-    /// <summary>Starts (or restarts) linking: replaces any pending code and keeps an existing chat until it completes.</summary>
+    /// <summary>Starts or restarts linking; an existing chat stays until it completes.</summary>
     public void IssueCode(string code, Instant now)
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -51,7 +47,7 @@ public class TelegramLink : IOwnedByUser
         PendingCodeExpiresAt = now + CodeLifetime;
     }
 
-    /// <summary>Binds <paramref name="chatId"/> when <paramref name="code"/> matches and is unexpired. A code works once.</summary>
+    /// <summary>Binds the chat when the code matches and has not expired; a code works once.</summary>
     public bool TryComplete(string? code, long chatId, Instant now)
     {
         if (PendingCode is null || PendingCodeExpiresAt is null || string.IsNullOrWhiteSpace(code)) return false;
@@ -68,7 +64,7 @@ public class TelegramLink : IOwnedByUser
         return true;
     }
 
-    /// <summary>Forgets the chat and any pending code. The bot stops answering that chat until it is linked again.</summary>
+    /// <summary>Forgets the chat and any pending code.</summary>
     public void Unlink()
     {
         ChatId = null;
@@ -77,6 +73,6 @@ public class TelegramLink : IOwnedByUser
         PendingCodeExpiresAt = null;
     }
 
-    /// <summary>True only for the linked chat. Everything else must be ignored by the bot.</summary>
+    /// <summary>True only for the linked chat; the bot ignores everything else.</summary>
     public bool IsAuthorized(long chatId) => ChatId == chatId;
 }

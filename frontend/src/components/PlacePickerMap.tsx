@@ -10,13 +10,10 @@ export type PickedPoint = { latitude: number; longitude: number }
 
 type Props = { onPick: (point: PickedPoint) => void; onCancel: () => void }
 
-/** About a metre; a map cannot tell a place apart more finely than that. */
+/** About a metre. */
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5
 
-/**
- * Choose a spot by moving the map under a fixed pin. A pin in the middle is easier on a phone than tapping a tiny target
- * with a fingertip that hides it, and the spot can be adjusted before it is accepted.
- */
+/** Choose a spot by moving the map under a fixed pin, which a fingertip does not hide. */
 export function PlacePickerMap({ onPick, onCancel }: Props) {
   const mapRef = useRef<MapRef>(null)
   const [center, setCenter] = useState<PickedPoint>({ latitude: WARSAW.latitude, longitude: WARSAW.longitude })
@@ -34,7 +31,7 @@ export function PlacePickerMap({ onPick, onCancel }: Props) {
           onMove={(e) => setCenter({ latitude: e.viewState.latitude, longitude: e.viewState.longitude })}
           style={{ width: '100%', height: '100%' }}
         />
-        {/* The pin's tip is the middle of the map. */}
+        {/* The pin's tip is the map's centre. */}
         <MapPin
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-1/2 size-10 -translate-x-1/2 -translate-y-full fill-terracotta text-white drop-shadow"

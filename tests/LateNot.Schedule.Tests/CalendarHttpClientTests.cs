@@ -65,7 +65,7 @@ public class NominatimGeocoderTests
 
         Assert.Equal(2, hits.Count);
         Assert.Equal(new GeocodedPlace("Warsaw IT School, Twarda, Warszawa", "Warsaw IT School", 52.2348, 20.9994), hits[0]);
-        Assert.Null(hits[1].Name); // an address, not a named place
+        Assert.Null(hits[1].Name);
         var url = handler.Requests.Single().RequestUri!.AbsoluteUri;
         Assert.Contains("limit=5", url);
         Assert.Contains("countrycodes=pl", url);

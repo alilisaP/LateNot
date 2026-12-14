@@ -1,9 +1,6 @@
 namespace LateNot.SharedKernel;
 
-/// <summary>
-/// The user on whose behalf the current request or job runs. Personal entities carry its
-/// <see cref="UserId"/> as OwnerId and EF Core query filters compare against it.
-/// </summary>
+/// <summary>The user the current request or job runs for; personal entities carry its id as OwnerId.</summary>
 public interface ICurrentUser
 {
     Guid UserId { get; }

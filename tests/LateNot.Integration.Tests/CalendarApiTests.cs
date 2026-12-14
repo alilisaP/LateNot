@@ -50,7 +50,6 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         return client;
     }
 
-    // --- feed helpers ---
 
     private static string Stamp(DateTime utc) => utc.ToString("yyyyMMdd'T'HHmmss'Z'");
 
@@ -82,7 +81,6 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         return (await response.Content.ReadFromJsonAsync<CalendarResponse>())!;
     }
 
-    // --- importing ---
 
     [Fact]
     public async Task Linking_imports_events_with_a_location_and_creates_the_place_with_coordinates()
@@ -223,7 +221,6 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         Assert.DoesNotContain(events, e => e.StartUtc.UtcDateTime == first.AddDays(1));
     }
 
-    // --- keeping in sync ---
 
     [Fact]
     public async Task Syncing_again_updates_events_instead_of_duplicating_them()
@@ -303,7 +300,7 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         _feed.Text = Calendar(Vevent("a", "Lesson", Tomorrow10, "Polna 40, Warszawa"));
         var linked = await Link(client);
 
-        // A new, unknown location arrives while the geocoder is down; the known event must survive the sync.
+        // A new unknown location arrives while the geocoder is down: the known event must survive.
         _geocoder.Fail = true;
         _feed.Text = Calendar(
             Vevent("a", "Lesson", Tomorrow10, "Polna 40, Warszawa"),
@@ -315,7 +312,6 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         Assert.Equal("Lesson", Assert.Single(await Events(client)).Title);
     }
 
-    // --- linking rules ---
 
     [Fact]
     public async Task A_link_that_does_not_work_is_not_kept()
@@ -425,7 +421,6 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         Assert.Equal(2, (await Events(client)).Length);
     }
 
-    // --- the background worker ---
 
     [Fact]
     public async Task The_worker_syncs_calendars_that_are_due_and_leaves_fresh_ones_alone()
@@ -477,7 +472,6 @@ public class CalendarApiTests : IClassFixture<LateNotApiFactory>
         }
     }
 
-    // --- fakes ---
 
     private sealed class FakeFeed : ICalendarFetcher
     {

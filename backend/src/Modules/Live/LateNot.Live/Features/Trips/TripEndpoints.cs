@@ -21,7 +21,6 @@ internal static class TripEndpoints
 {
     public static void Map(IEndpointRouteBuilder app)
     {
-        // The trip id contains colons ("2026-12-08:15:PcS:3:1919"), which is fine in a path segment.
         app.MapGet("/live/trips/{tripId}", (string tripId, TripTracker tracker) =>
         {
             if (TripId.Parse(tripId) is null)

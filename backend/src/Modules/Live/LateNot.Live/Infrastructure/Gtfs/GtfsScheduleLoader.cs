@@ -7,7 +7,7 @@ namespace LateNot.Live.Infrastructure.Gtfs;
 
 public sealed class GtfsException(string message) : Exception(message);
 
-/// <summary>The timetables of the trips on some service dates, by trip id.</summary>
+/// <summary>The timetables of trips on some service dates, by trip id.</summary>
 public sealed class ScheduleIndex(IReadOnlyDictionary<string, ScheduledTrip> trips, IReadOnlyList<LocalDate> dates, Instant loadedAt)
 {
     public static readonly ScheduleIndex Empty = new(new Dictionary<string, ScheduledTrip>(), [], Instant.FromUnixTimeSeconds(0));
@@ -16,12 +16,12 @@ public sealed class ScheduleIndex(IReadOnlyDictionary<string, ScheduledTrip> tri
         .GroupBy(t => t.BlockKey)
         .ToDictionary(g => g.Key, g => g.OrderBy(t => t.FirstDeparture).ToArray());
 
-    /// <summary>The trips one vehicle runs in a day, in order (empty for an unknown key). See <see cref="TripId.BlockKey"/>.</summary>
+    /// <summary>The trips one vehicle runs in a day, in order.</summary>
     public IReadOnlyList<ScheduledTrip> Block(string blockKey) => _blocks.GetValueOrDefault(blockKey) ?? [];
 
     public int TripCount => trips.Count;
 
-    /// <summary>The dates that actually have trips in the loaded file (a stale file lacks the days asked for).</summary>
+    /// <summary>The dates that have trips in the loaded file.</summary>
     public IReadOnlyList<LocalDate> Dates { get; } = dates;
 
     public Instant LoadedAt { get; } = loadedAt;
@@ -30,9 +30,8 @@ public sealed class ScheduleIndex(IReadOnlyDictionary<string, ScheduledTrip> tri
 }
 
 /// <summary>
-/// Reads the timetables of a few days out of a static GTFS zip. The Warsaw feed names trips <c>date:line:service:block:time</c>,
-/// so the trips of a day are those whose id starts with its date; everything else in the (huge) stop_times file is skipped
-/// without being split. Only stop positions and times are kept, as compact structs, so a day is a few tens of MB.
+/// Reads a few days' timetables from the static GTFS zip. A day's trips are those whose id starts with its date; other
+/// stop_times rows are skipped unsplit. Only stop positions and times are kept, compactly.
 /// </summary>
 public static class GtfsScheduleLoader
 {
@@ -42,7 +41,6 @@ public static class GtfsScheduleLoader
         return Load(stream, dates, zone, now);
     }
 
-    /// <exception cref="GtfsException">The archive lacks stops.txt or stop_times.txt or their columns.</exception>
     public static ScheduleIndex Load(Stream zip, IReadOnlyCollection<LocalDate> dates, DateTimeZone zone, Instant now)
     {
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
@@ -76,7 +74,7 @@ public static class GtfsScheduleLoader
                 if (line.Length == 0) continue;
                 var f = SplitCsv(line);
                 if (f.Count <= Math.Max(id, Math.Max(lat, lon))) continue;
-                // Stations without coordinates (and duplicate ids) are useless for locating a vehicle.
+                // Stations without coordinates, and duplicate ids, are useless.
                 if (!double.TryParse(f[lat], System.Globalization.CultureInfo.InvariantCulture, out var la)
                     || !double.TryParse(f[lon], System.Globalization.CultureInfo.InvariantCulture, out var lo)
                     || !seen.Add(f[id])) continue;
@@ -139,7 +137,7 @@ public static class GtfsScheduleLoader
         return false;
     }
 
-    /// <summary>Splits one CSV line, honouring double-quoted fields (stop names contain commas) and "" escapes.</summary>
+    /// <summary>Splits one CSV line, honouring quoted fields and "" escapes.</summary>
     internal static List<string> SplitCsv(string line)
     {
         var fields = new List<string>();

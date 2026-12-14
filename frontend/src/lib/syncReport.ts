@@ -1,6 +1,6 @@
 import type { SyncReport } from '../api/calendars'
 
-/** "12 events added, 3 skipped": what a sync did, in words. */
+/** What a sync did, in words. */
 export function reportLines(r: SyncReport): string[] {
   const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
   const lines = [

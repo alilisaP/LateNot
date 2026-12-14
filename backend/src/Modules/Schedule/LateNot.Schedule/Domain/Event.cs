@@ -27,36 +27,34 @@ public class Event : IOwnedByUser
     public Instant StartUtc { get; private set; }
     public Instant EndUtc { get; private set; }
 
-    //IANA zone the event was entered in
     public string TimeZoneId { get; private set; } = null!;
 
     public int ArriveEarlyMinutes { get; private set; }
     public string? Notes { get; private set; }
 
-    /// <summary>iCalendar RRULE (e.g. <c>FREQ=WEEKLY;BYDAY=MO,WE</c>) evaluated on the local wall clock; null for a one-off event. The event's own start/end are the first occurrence.</summary>
+    /// <summary>iCalendar RRULE evaluated on the local wall clock; null for a one-off.</summary>
     public string? RecurrenceRule { get; private set; }
 
     public bool IsRecurring => RecurrenceRule is not null;
 
-    /// <summary>Occurrences of the series that do not happen (cancelled, or moved and imported as their own event), by start instant.</summary>
+    /// <summary>Occurrences that do not happen (cancelled or moved), by start.</summary>
     public List<Instant> ExcludedStarts { get; private set; } = [];
 
-    /// <summary>The calendar feed this event was imported from; null for events entered by hand. Syncing overwrites imported events.</summary>
+    /// <summary>The calendar feed this event came from; null when entered by hand.</summary>
     public Guid? SourceId { get; private set; }
 
-    /// <summary>The event's id inside that feed (its UID, so repeated syncs update instead of duplicating).</summary>
+    /// <summary>The event's UID in that feed.</summary>
     public string? ExternalId { get; private set; }
 
     public bool IsImported => SourceId is not null;
 
-    /// <summary>Stops syncing this event: it stays in the schedule as an ordinary event.</summary>
+    /// <summary>Stops syncing: the event becomes an ordinary one.</summary>
     public void DetachFromSource()
     {
         SourceId = null;
         ExternalId = null;
     }
 
-    /// <summary>A new event created from a feed entry.</summary>
     public static Event Import(Guid sourceId, string externalId, string title, Guid placeId, Instant start, Instant end,
         string timeZoneId, string? recurrenceRule, IReadOnlyList<Instant> excludedStarts)
     {
@@ -69,7 +67,7 @@ public class Event : IOwnedByUser
         return evt;
     }
 
-    /// <summary>Brings an imported event in line with its feed entry. Returns whether anything changed.</summary>
+    /// <summary>Brings an imported event in line with its feed entry; returns whether anything changed.</summary>
     public bool UpdateFromImport(string title, Guid placeId, Instant start, Instant end, string timeZoneId,
         string? recurrenceRule, IReadOnlyList<Instant> excludedStarts)
     {
@@ -88,9 +86,8 @@ public class Event : IOwnedByUser
     }
 
     /// <summary>
-    /// Changes the whole event: a one-off, or every occurrence of a series. Imported events are changed in their calendar, not here.
-    /// Skipped occurrences stay skipped when only the time of day moves (they move with it); when the repeat rule, the time zone
-    /// or the first date change, the skipped dates belonged to the old schedule and are forgotten.
+    /// Changes a one-off or the whole series. Skipped dates follow a change of time of day, and are forgotten when the rule,
+    /// zone or first date change.
     /// </summary>
     public void Update(string title, Guid placeId, Instant startUtc, Instant endUtc, string timeZoneId,
         int arriveEarlyMinutes, string? notes, string? recurrenceRule)
@@ -117,23 +114,21 @@ public class Event : IOwnedByUser
             return;
         }
 
-        // Only the time of day may have moved: carry each skipped date to the new time.
+        // Only the time of day moved: carry skipped dates along.
         var newTime = startUtc.InZone(zone).TimeOfDay;
         ExcludedStarts = ExcludedStarts
             .Select(x => x.InZone(zone).Date.At(newTime).InZoneLeniently(zone).ToInstant())
             .ToList();
     }
 
-    /// <summary>
-    /// Makes one occurrence of a series not happen. <paramref name="start"/> must be exactly the start of an occurrence.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The event does not repeat (delete it instead).</exception>
-    /// <exception cref="ArgumentException">That is not an occurrence of this series.</exception>
+    /// <summary>Skips one occurrence; start must be exactly an occurrence's start.</summary>
+    /// <exception cref="InvalidOperationException">The event does not repeat.</exception>
+    /// <exception cref="ArgumentException">Not an occurrence of this series.</exception>
     public void ExcludeOccurrence(Instant start)
     {
         if (!IsRecurring)
             throw new InvalidOperationException("A one-off event has no occurrences to skip; delete the event.");
-        if (ExcludedStarts.Contains(start)) return; // already skipped: repeating the request (a retry) changes nothing
+        if (ExcludedStarts.Contains(start)) return;
         if (!OccurrencesBetween(start, start + Duration.Epsilon).Any(o => o.Start == start))
             throw new ArgumentException("That is not an occurrence of this event.", nameof(start));
         ExcludedStarts.Add(start);
@@ -177,7 +172,6 @@ public class Event : IOwnedByUser
         return rule.StartsWith("RRULE:", StringComparison.OrdinalIgnoreCase) ? rule[6..] : rule;
     }
 
-    /// <summary>Occurrences starting in [from, to); a one-off event has at most one.</summary>
     public IReadOnlyList<Occurrence> OccurrencesBetween(Instant from, Instant to) =>
         OccurrenceExpander.Expand(StartUtc, EndUtc, TimeZoneId, RecurrenceRule, from, to, ExcludedStarts);
 

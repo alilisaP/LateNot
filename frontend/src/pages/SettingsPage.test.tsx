@@ -51,7 +51,7 @@ describe('Settings: your trips', () => {
     await userEvent.click(within(card).getByRole('button', { name: '15 min' }))
     expect(within(card).getByRole('button', { name: 'Save changes' })).toBeEnabled()
 
-    await userEvent.click(within(card).getByRole('button', { name: '5 min' })) // back to what it was
+    await userEvent.click(within(card).getByRole('button', { name: '5 min' }))
     expect(within(card).getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
 
@@ -70,7 +70,7 @@ describe('Settings: your trips', () => {
   })
 
   it('refreshes the plans after saving, since they depend on the settings', async () => {
-    // Today is open in the app too: a probe that watches the same data stands in for it.
+    // A probe watching the same data stands in for the open Today screen.
     function TodayProbe() {
       useToday()
       return null

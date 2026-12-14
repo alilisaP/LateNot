@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from './client'
 
-/** What the plan for an upcoming event came to; see DayPlanner on the server. */
+/** The plan for an upcoming event; see DayPlanner on the server. */
 export type PlanStatus = 'onTime' | 'delayed' | 'late' | 'noRoute' | 'noOrigin' | 'stayPut' | 'unavailable'
 
 export type Ride = { mode: string; line: string | null; from: string; departs: string; delayMinutes: number }
@@ -39,7 +39,7 @@ export type Day = { date: string; timeZone: string; now: string; events: DayEven
 
 export const todayQueryKey = ['today'] as const
 
-/** Today's events with when to leave. Refreshed every minute while the app is open, and when it comes back to the front. */
+/** Today's events with when to leave; refreshed every minute and on return to the app. */
 export function useToday() {
   return useQuery({
     queryKey: todayQueryKey,

@@ -4,6 +4,6 @@ public sealed class TelegramOptions
 {
     public const string SectionName = "Telegram";
 
-    /// <summary>From @BotFather. A secret: set it with user-secrets or an environment variable, never in a committed file.</summary>
+    /// <summary>From @BotFather. A secret: never commit it.</summary>
     public string? BotToken { get; set; }
 }

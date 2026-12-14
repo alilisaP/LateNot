@@ -2,14 +2,10 @@ using NodaTime;
 
 namespace LateNot.Live.Domain;
 
-/// <summary>Where one vehicle was at <see cref="Timestamp"/>, as reported by the feed (before any cleaning).</summary>
-/// <param name="VehicleId">Stable id of the vehicle (fleet number), the key for de-duplication and tracking.</param>
-/// <param name="TripId">
-/// GTFS trip it claims to run, in the static feed's format (<c>2026-12-08:15:PcS:3:1919</c>: service date, route, service, block,
-/// start time); null or not in the static GTFS when the City Hall data does not match.
-/// </param>
-/// <param name="RouteId">GTFS route (line) id. The Warsaw feed leaves it empty; the line is the second part of <see cref="TripId"/>.</param>
-/// <param name="Label">The vehicle's fleet number (e.g. "1462"), not the line.</param>
+/// <summary>Where a vehicle was at Timestamp, as reported (before cleaning).</summary>
+/// <param name="TripId">GTFS trip id, e.g. <c>2026-12-08:15:PcS:3:1919</c>; null or unknown when the data does not match.</param>
+/// <param name="RouteId">Empty in the Warsaw feed; the line is the second part of TripId.</param>
+/// <param name="Label">Fleet number, not the line.</param>
 public sealed record VehiclePosition(
     string VehicleId,
     string? TripId,
@@ -20,7 +16,6 @@ public sealed record VehiclePosition(
     Instant Timestamp,
     float? Bearing = null);
 
-/// <summary>One parsed vehicle-positions feed: the feed's own time and every entity it contained.</summary>
 public sealed record PositionsSnapshot(Instant FeedTime, IReadOnlyList<VehiclePosition> Positions);
 
 public enum AlertEffect
@@ -36,8 +31,7 @@ public enum AlertEffect
     Other,
 }
 
-/// <summary>A disruption notice from the GTFS-Realtime alerts feed.</summary>
-/// <param name="ActivePeriods">When it applies; an empty list means "now, until withdrawn".</param>
+/// <summary>A disruption notice; no ActivePeriods means "now, until withdrawn".</summary>
 public sealed record ServiceAlert(
     string Id,
     AlertEffect Effect,
@@ -48,15 +42,14 @@ public sealed record ServiceAlert(
     IReadOnlyList<string> StopIds,
     IReadOnlyList<string> TripIds)
 {
-    /// <summary>Whether the alert applies at <paramref name="now"/> (an open-ended period or none at all counts as active).</summary>
+    /// <summary>Whether the alert applies at now.</summary>
     public bool IsActiveAt(Instant now) =>
         ActivePeriods.Count == 0 || ActivePeriods.Any(p => (p.Start is null || p.Start <= now) && (p.End is null || now < p.End));
 
-    /// <summary>Whether the alert applies at any moment of [<paramref name="from"/>, <paramref name="to"/>].</summary>
+    /// <summary>Whether the alert applies at any moment of [from, to].</summary>
     public bool IsActiveDuring(Instant from, Instant to) =>
         ActivePeriods.Count == 0 || ActivePeriods.Any(p => (p.Start is null || p.Start <= to) && (p.End is null || from < p.End));
 
-    /// <summary>Whether the alert mentions any of the given routes, stops or trips.</summary>
     public bool Affects(IReadOnlySet<string> routeIds, IReadOnlySet<string> stopIds, IReadOnlySet<string> tripIds) =>
         RouteIds.Any(routeIds.Contains) || StopIds.Any(stopIds.Contains) || TripIds.Any(tripIds.Contains);
 }

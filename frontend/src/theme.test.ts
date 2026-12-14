@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-// Read from disk, not imported: the Tailwind plugin would hand back compiled CSS. Tests run from the frontend folder.
+// Read from disk: the Tailwind plugin would hand back compiled CSS.
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
-/** The design tokens, read straight from the style sheet so this test can never drift from what is shipped. */
+/** The design tokens, read from the style sheet. */
 function tokens(): Record<string, string> {
   const found: Record<string, string> = {}
   for (const match of css.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)) found[match[1]] = match[2].toLowerCase()
@@ -18,7 +18,6 @@ function luminance(hex: string): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
-/** WCAG contrast ratio, 1 to 21. */
 export function contrast(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (light + 0.05) / (dark + 0.05)
@@ -39,7 +38,7 @@ describe('theme', () => {
     expect(contrast(white, white)).toBeCloseTo(1, 5)
   })
 
-  // Text must reach 4.5:1 (WCAG AA). Pairs are [text, background, what it is].
+  // Text needs 4.5:1 (WCAG AA); pairs are [text, background, what it is].
   const textPairs: [string, string, string][] = [
     ['ink', 'cream', 'body text on the page'],
     ['ink', 'surface', 'body text on cards'],

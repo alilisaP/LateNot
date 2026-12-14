@@ -1,10 +1,6 @@
-/** [longitude, latitude], the order map libraries want. */
 export type LngLat = [number, number]
 
-/**
- * Decodes a Google-encoded polyline (precision 5), the way OpenTripPlanner sends each leg's path.
- * Malformed input yields the points that could be read before it went wrong.
- */
+/** Decodes a Google-encoded polyline (precision 5); malformed input yields the points read so far. */
 export function decodePolyline(encoded: string): LngLat[] {
   const points: LngLat[] = []
   let index = 0

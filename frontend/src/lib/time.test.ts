@@ -1,12 +1,11 @@
 import { agoText, formatDay, greetingFor, hourIn } from './time'
 
-// 2026-12-08 is in winter: Warsaw is UTC+1.
 const at = (utc: string) => new Date(`2026-12-08T${utc}:00Z`)
 
 describe('hourIn', () => {
   it('uses Warsaw time whatever the device zone is', () => {
     expect(hourIn(at('07:30'))).toBe(8)
-    expect(hourIn(at('23:30'))).toBe(0) // midnight, not 24
+    expect(hourIn(at('23:30'))).toBe(0)
   })
 
   it('follows summer time', () => {

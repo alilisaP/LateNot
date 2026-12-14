@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu 24.04 server, run from the project folder on the server as your normal user:
+# One-time setup of a fresh Ubuntu 24.04 server; run from the project folder as your normal user:
 #   sudo ./deploy/bootstrap.sh
-# Installs Docker and Tailscale, adds swap (the timetable rebuild peaks near 5 GB), automatic security updates, and the
-# timers for the daily timetable refresh and the nightly database backup. Safe to run again.
+# Installs Docker and Tailscale, swap, automatic security updates and the refresh and backup timers. Safe to repeat.
 set -euo pipefail
 
 main() {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 type Props = { title: string; subtitle?: string; actions?: ReactNode }
 
-/** The big title at the top of each tab, with optional round buttons on the right. */
+/** The title of a tab, with optional round buttons on the right. */
 export function PageHeader({ title, subtitle, actions }: Props) {
   return (
     <header className="mb-5 flex items-start justify-between gap-3 pt-2">

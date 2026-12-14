@@ -2,13 +2,12 @@ using Telegram.Bot;
 
 namespace LateNot.Notifications.Features.Telegram;
 
-/// <summary>Who the bot is, so the app can offer a link that opens Telegram with the linking code already filled in.</summary>
+/// <summary>The bot's identity, for a link that opens Telegram with the code filled in.</summary>
 internal interface IBotIdentity
 {
-    /// <summary>Whether a bot token is configured at all (without one the API runs but sends no reminders).</summary>
     bool Configured { get; }
 
-    /// <summary>The bot's @username, or null when unknown or unreachable (then only the manual instructions are shown).</summary>
+    /// <summary>The bot's username, or null when unknown.</summary>
     Task<string?> UsernameAsync(CancellationToken ct = default);
 }
 
@@ -18,7 +17,7 @@ internal sealed class NoBotIdentity : IBotIdentity
     public Task<string?> UsernameAsync(CancellationToken ct = default) => Task.FromResult<string?>(null);
 }
 
-/// <summary>Asks Telegram once for the bot's username and remembers it; a failed attempt is simply tried again next time.</summary>
+/// <summary>Asks Telegram once for the username and remembers it.</summary>
 internal sealed class TelegramBotIdentity(ITelegramBotClient bot) : IBotIdentity
 {
     private string? _username;
@@ -34,7 +33,7 @@ internal sealed class TelegramBotIdentity(ITelegramBotClient bot) : IBotIdentity
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            // Telegram unreachable: no deep link this time; the next request tries again.
+            // Telegram unreachable: no link this time.
         }
         return _username;
     }

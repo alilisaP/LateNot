@@ -14,7 +14,7 @@ using NodaTime;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>The /alerts and /here commands and shared locations, with a scripted planner and alerts feed behind the bot.</summary>
+/// <summary>The /alerts and /here commands and shared locations.</summary>
 public class BotCommandsTests : IClassFixture<LateNotApiFactory>
 {
     private readonly LateNotApiFactory _baseFactory;
@@ -53,7 +53,7 @@ public class BotCommandsTests : IClassFixture<LateNotApiFactory>
         return result;
     }
 
-    /// <summary>A user with a linked chat (4242) and, optionally, a "Lecture" at PJATK that starts in <paramref name="hoursFromNow"/> hours.</summary>
+    /// <summary>A user with a linked chat (4242) and optionally a "Lecture" starting in hoursFromNow hours.</summary>
     private async Task<Guid> LinkedUser(double? hoursFromNow = null)
     {
         var user = Guid.NewGuid();
@@ -85,7 +85,6 @@ public class BotCommandsTests : IClassFixture<LateNotApiFactory>
         ]);
     }
 
-    // ---- /here and shared locations
 
     [Fact]
     public async Task Here_asks_the_linked_chat_to_share_its_location_and_strangers_get_nothing()
@@ -153,7 +152,6 @@ public class BotCommandsTests : IClassFixture<LateNotApiFactory>
         Assert.Equal("Route planner unavailable right now.", await AsUser(user, h => h.HandleLocationAsync(4242, 52.2, 21.0)));
     }
 
-    // ---- /alerts
 
     [Fact]
     public async Task Alerts_shows_the_full_text_of_notices_on_the_lines_of_the_next_trips()

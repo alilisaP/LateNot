@@ -4,8 +4,8 @@ import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { StatusPill } from './ui/StatusPill'
 
-/** Says whether the app can reach the server: the first thing to look at when something seems empty. */
-/** @param hideWhenConnected Show the card only when there is something to report (the Today screen), not as a status line (Settings). */
+/** Says whether the app can reach the server. */
+/** @param hideWhenConnected Show the card only when there is something to report. */
 export function ConnectionCard({ hideWhenConnected = false }: { hideWhenConnected?: boolean }) {
   const { data: connected, isPending, isFetching, refetch } = useHealth()
   if (hideWhenConnected && (connected || isPending)) return null

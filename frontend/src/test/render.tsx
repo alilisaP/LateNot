@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 
-/** Renders a screen the way the app does: inside a router and a fresh query cache (no retries, so failures show at once). */
+/** Renders inside a router and a fresh query cache without retries. */
 export function renderApp(ui: ReactElement, { route = '/' }: { route?: string } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(

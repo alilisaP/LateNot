@@ -9,7 +9,7 @@ describe('decodePolyline', () => {
     ])
   })
 
-  // An independent encoder, so the decoder is checked against the format and not only against itself.
+  // Independent encoder, so the decoder is checked against the format.
   const encode = (points: [number, number][]) => {
     const value = (n: number) => {
       let v = n < 0 ? ~(n << 1) : n << 1
@@ -49,9 +49,9 @@ describe('decodePolyline', () => {
     const walk = '{|h}Hgek_CVYPs@COCCSMOQGCO@CCIQeAmBG?OJMFIDODC?CBOFI@I@E?GB??E?E?I@EM_@_AKHQS@MKQ_@q@GMEGYi@EIEACCCCu@wAIQEFCPKL{@bBKRKSCGs@tAGDOHu@|AA@C?ELu@zAGICELWCE'
     const points = decodePolyline(walk)
     expect(points.length).toBeGreaterThan(20)
-    expect(points[0][1]).toBeCloseTo(52.152, 2) // asked to start at 52.1520, 21.0340
+    expect(points[0][1]).toBeCloseTo(52.152, 2)
     expect(points[0][0]).toBeCloseTo(21.034, 2)
-    expect(points.every(([lng, lat]) => Math.abs(lat - 52.15) < 0.05 && Math.abs(lng - 21.03) < 0.05)).toBe(true) // a short walk
+    expect(points.every(([lng, lat]) => Math.abs(lat - 52.15) < 0.05 && Math.abs(lng - 21.03) < 0.05)).toBe(true)
   })
 
   it('gives nothing for nothing', () => {

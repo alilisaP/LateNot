@@ -41,7 +41,6 @@ internal static class SettingsEndpoints
     {
         if (validator.ToProblem(request) is { } problem) return problem;
 
-        // The Place query filter means another user's place id is reported as not found.
         if (request.DefaultOriginPlaceId is { } placeId && !await db.Places.AnyAsync(p => p.Id == placeId, ct))
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {

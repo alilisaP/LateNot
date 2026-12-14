@@ -1,7 +1,7 @@
-/** Where the API lives. The browser talks to its own origin ("/api"); the dev/preview server (and later the host) forwards it. */
+/** The browser talks to its own origin ("/api"); the dev/preview server forwards it. */
 export const API_BASE: string = import.meta.env.VITE_API_URL ?? '/api'
 
-/** The API answered with an error, or could not be reached at all (status 0). */
+/** The API answered with an error, or could not be reached (status 0). */
 export class ApiError extends Error {
   status: number
 
@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-/** The API reports errors as RFC 7807 problem details; show their text when there is some, and the first thing wrong with a form. */
+/** Shows an RFC 7807 problem's text, or the first problem of a form. */
 async function messageOf(res: Response): Promise<string> {
   try {
     const problem = (await res.json()) as { detail?: string; title?: string; errors?: Record<string, string[]> }
@@ -44,10 +44,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return (await res.json()) as T
 }
 
-/**
- * The app's retry rule for queries: one more try, but only when the failure may be temporary (no connection, or a server
- * error). A definite answer such as "not found" or "no start place" will not change by asking again, so it shows at once.
- */
+/** Retry once, but only for network errors and 5xx; a definite answer shows at once. */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= 1) return false
   return !(error instanceof ApiError) || error.status === 0 || error.status >= 500

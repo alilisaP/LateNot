@@ -8,7 +8,7 @@ using NodaTime;
 
 namespace LateNot.Live.Features.Status;
 
-/// <summary>The credit the City Hall requires for its vehicle positions: its name, the download date (the feed's timestamp) and a link.</summary>
+/// <summary>The credit the City Hall requires for vehicle positions.</summary>
 public static class Attribution
 {
     public static string ForPositions(Instant feedTime) => feedTime.ToUnixTimeSeconds() == 0

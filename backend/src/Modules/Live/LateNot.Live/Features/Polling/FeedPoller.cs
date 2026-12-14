@@ -6,10 +6,7 @@ using NodaTime;
 
 namespace LateNot.Live.Features.Polling;
 
-/// <summary>
-/// One poll of each feed: download, parse, clean, store. A failed poll never throws and never wipes good data.
-/// Holds the stateful <see cref="PositionCleaner"/>, so there must be exactly one instance and one caller at a time per feed.
-/// </summary>
+/// <summary>One poll per feed: download, parse, clean, store. Never throws and never wipes good data. Needs one instance and one caller.</summary>
 public sealed class FeedPoller(
     IFeedFetcher fetcher,
     PositionCleaner cleaner,
@@ -18,7 +15,6 @@ public sealed class FeedPoller(
     IOptions<LiveOptions> options,
     ILogger<FeedPoller> logger)
 {
-    /// <summary>Returns whether the poll succeeded.</summary>
     public async Task<bool> PollPositionsAsync(CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
@@ -28,7 +24,7 @@ public sealed class FeedPoller(
             var snapshot = GtfsRealtimeParser.ParsePositions(bytes);
             var cleaned = cleaner.Clean(snapshot);
 
-            // The cleaner remembers vehicles between polls, so show all of them, not only those that moved in this snapshot.
+            // The cleaner remembers vehicles, so show all of them, not only those that moved.
             state.SetPositions(new PositionsView(cleaned.FeedTime, now, cleaner.Latest.ToList(), cleaned.Report), now);
             logger.LogDebug("Positions: {Accepted}/{Received} accepted, {Tracked} tracked", cleaned.Report.Accepted, cleaned.Report.Received, cleaner.TrackedVehicles);
             return true;
@@ -60,7 +56,7 @@ public sealed class FeedPoller(
         }
     }
 
-    // Shutdown is not a failure; everything else that goes wrong while reading a feed is.
+    // Shutdown is not a failure.
     private static bool IsFeedFailure(Exception e, CancellationToken ct) =>
         !ct.IsCancellationRequested && e is HttpRequestException or TaskCanceledException or InvalidFeedException;
 }

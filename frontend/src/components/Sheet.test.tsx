@@ -68,7 +68,7 @@ describe('Sheet', () => {
     await userEvent.click(screen.getByLabelText('Typed'))
     expect(onClose).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('dialog')) // the dimmed area is the dialog element itself
+    fireEvent.click(screen.getByRole('dialog'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

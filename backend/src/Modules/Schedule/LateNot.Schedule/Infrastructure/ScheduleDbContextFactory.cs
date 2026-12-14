@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace LateNot.Schedule.Infrastructure;
 
-/// <summary>Design-time only (dotnet ef). The connection string is never used to generate migrations.</summary>
 internal sealed class ScheduleDbContextFactory : IDesignTimeDbContextFactory<ScheduleDbContext>
 {
     public ScheduleDbContext CreateDbContext(string[] args)

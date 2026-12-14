@@ -14,7 +14,6 @@ public class BlockDelayProjectorTests
 
     private static Instant At(int h, int m) => DayStart + Duration.FromSeconds(h * 3600 + m * 60);
 
-    /// <summary>A trip from 'dep' to 'arr' (minutes after midnight on the service day).</summary>
     private static ScheduledTrip Trip(string name, int depMinute, int arrMinute)
     {
         var stops = new StopTable(["a", "b"], [52.2, 52.21], [21.0, 21.0]);
@@ -156,7 +155,6 @@ public class TripProjectionTests
     private void Vehicle(string trip, double lat, int secondsBeforeNow = 10, string id = "V/17/1") =>
         _state.SetPositions(new PositionsView(Now, Now, [new VehiclePosition(id, trip, null, null, lat, 21.0, Now - Duration.FromSeconds(secondsBeforeNow))], null), Now);
 
-    /// <summary>On trip 1000, halfway between A and B (scheduled 10:01:30), reported at 10:09:50: 500 s late.</summary>
     private void LateOnFirstTrip() => Vehicle(T1000, 52.225);
 
     [Fact]

@@ -15,7 +15,6 @@ public partial class ReminderServiceTests
     private static LineAlert Alert(string id, string header, string line = "M1", string? description = "Long text") =>
         new(id, header, description, [line], "Other");
 
-    /// <summary>Same clock as the plan-watching tests: 07:30 on the 26th, leave 08:15, arrive 09:04.</summary>
     private Task<int> AlertTick(ReminderService service) => TickAt(service, 26, 7, 30);
 
     private string[] AlertMessages() => _channel.Sent.Where(m => m.StartsWith("Service notice")).ToArray();
@@ -38,7 +37,7 @@ public partial class ReminderServiceTests
         await AlertTick(Service());
 
         Assert.Equal(["M1"], _alerts.LastLines);       // walks are not lines
-        Assert.Equal(At(26, 8, 15), _alerts.LastFrom); // from leaving
+        Assert.Equal(At(26, 8, 15), _alerts.LastFrom);
         Assert.Equal(ReminderMessagesTests.Info().ArrivesAt, _alerts.LastTo);
     }
 
@@ -76,7 +75,7 @@ public partial class ReminderServiceTests
 
         Assert.Equal(2, AlertMessages().Length);
         Assert.Contains("przedłużony", AlertMessages()[1]);
-        Assert.Single(_alertNotices.Stored); // updated, not duplicated
+        Assert.Single(_alertNotices.Stored);
     }
 
     [Fact]
@@ -116,7 +115,7 @@ public partial class ReminderServiceTests
         Assert.EndsWith("+2 more on your lines.", message);
         Assert.Equal(5, _alertNotices.Stored.Count);
 
-        Assert.Equal(0, await TickAt(service, 26, 7, 31)); // the two in the "+2 more" are not announced one by one afterwards
+        Assert.Equal(0, await TickAt(service, 26, 7, 31));
     }
 
     [Fact]
@@ -151,8 +150,8 @@ public partial class ReminderServiceTests
         _alerts.All.Add(Alert("A/1", "Remont"));
         var service = Service();
 
-        Assert.Equal(0, await TickAt(service, 25, 19, 0)); // 13 h 15 min before leaving
-        Assert.Equal(1, await TickAt(service, 25, 20, 30)); // 11 h 45 min
+        Assert.Equal(0, await TickAt(service, 25, 19, 0));
+        Assert.Equal(1, await TickAt(service, 25, 20, 30));
         Assert.Equal("Service notice for your trip: Lecture (leave 08:15)\n• Metro M1: Remont", _channel.Sent[^1]);
     }
 
@@ -191,7 +190,7 @@ public partial class ReminderServiceTests
 
         await AlertTick(Service());
 
-        Assert.Equal(2, _channel.Sent.Count); // the "you will be late" heads-up and the alert
+        Assert.Equal(2, _channel.Sent.Count);
         Assert.Single(AlertMessages());
     }
 
@@ -199,7 +198,7 @@ public partial class ReminderServiceTests
     public async Task A_plan_change_and_an_alert_are_two_messages_in_the_same_tick()
     {
         var service = Service();
-        await AlertTick(service); // baseline
+        await AlertTick(service);
 
         _plans.Result = Delayed(6);
         _alerts.All.Add(Alert("A/1", "Remont"));

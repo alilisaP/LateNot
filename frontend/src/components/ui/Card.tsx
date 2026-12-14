@@ -6,13 +6,13 @@ type Tone = 'plain' | 'sand' | 'hero'
 const tones: Record<Tone, string> = {
   plain: 'bg-surface shadow-card',
   sand: 'bg-sand border border-line',
-  // White text on a deep terracotta gradient (contrast-checked in theme.test.ts).
+  // White text on deep terracotta (contrast-checked in theme.test.ts).
   hero: 'bg-linear-to-br from-hero-from to-hero-to text-white shadow-float',
 }
 
 type Props = HTMLAttributes<HTMLDivElement> & {
   tone?: Tone
-  /** No padding of its own, for lists whose rows bring theirs. */
+  /** No padding, for lists whose rows bring theirs. */
   flush?: boolean
 }
 

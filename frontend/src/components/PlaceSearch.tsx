@@ -6,25 +6,19 @@ import { formatCoordinates, parseCoordinates } from '../lib/coordinates'
 import { Button } from './ui/Button'
 import { TextField } from './ui/Field'
 
-// The map library is large: it is fetched only when someone chooses to pick on the map.
+// Large library: fetched only when someone picks on the map.
 const PlacePickerMap = lazy(() => import('./PlacePickerMap').then((m) => ({ default: m.PlacePickerMap })))
 
 type Props = {
   initialQuery?: string
-  /**
-   * Called with the chosen match and what was typed (nothing for pasted coordinates or a spot chosen on the map: numbers are not a
-   * name). Pasted coordinates are chosen at once, without asking the server.
-   */
+  /** Called with the chosen match and the typed text (none for coordinates or a map spot). Coordinates are chosen at once, without the server. */
   onPick: (candidate: PlaceCandidate, query: string) => void
-  /** Whether the map is open instead of the search. The form around it owns this, so it can hide its other fields meanwhile. */
+  /** Whether the map replaces the search; the form owns this so it can hide its other fields. */
   onMap: boolean
   onMapChange: (open: boolean) => void
 }
 
-/**
- * Finds a place by address or name, or takes pasted coordinates. It searches only when asked (the button or Enter), never while
- * typing: OpenStreetMap's geocoder allows about a request a second and does not permit search-as-you-type.
- */
+/** Finds a place by address or name, or takes pasted coordinates. Searches only on request, as the geocoder forbids search-as-you-type. */
 export function PlaceSearch({ initialQuery = '', onPick, onMap, onMapChange }: Props) {
   const [query, setQuery] = useState(initialQuery)
   const [problem, setProblem] = useState<string | null>(null)
@@ -68,7 +62,7 @@ export function PlaceSearch({ initialQuery = '', onPick, onMap, onMapChange }: P
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
-            e.preventDefault() // not a form submit: this is a search, not saving the place
+            e.preventDefault() // a search, not saving the place
             run()
           }
         }}

@@ -10,7 +10,7 @@ const variants: Record<ButtonVariant, string> = {
   danger: 'bg-brick text-white shadow-card active:brightness-95',
 }
 
-/** The look of a button, shared with links that act as buttons (a pill at least 48 px tall: easy to hit with a thumb). */
+/** The look of a button, shared with links; at least 48 px tall. */
 export function buttonClasses(variant: ButtonVariant = 'primary', className?: string): string {
   return cx(
     'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-extrabold transition disabled:opacity-50',

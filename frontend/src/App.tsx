@@ -19,7 +19,7 @@ export default function App() {
         <Route path="places" element={<PlacesPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="route" element={<RoutePage />} />
-        {/* A style sheet for judging the theme on a real phone; not part of the production app. */}
+        {/* Theme preview for real phones; not part of the production app. */}
         {import.meta.env.DEV && <Route path="design" element={<DesignPage />} />}
         <Route path="*" element={<NotFoundPage />} />
       </Route>

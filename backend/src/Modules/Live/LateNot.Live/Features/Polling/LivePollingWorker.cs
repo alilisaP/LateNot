@@ -25,7 +25,7 @@ internal sealed class LivePollingWorker(FeedPoller poller, IOptions<LiveOptions>
                 }
                 catch (Exception e) when (!ct.IsCancellationRequested)
                 {
-                    // The poller handles feed errors itself; this is a bug, and the loop must survive it.
+                    // A bug, not a feed error: the loop must survive it.
                     logger.LogError(e, "Unexpected error polling {Feed}", name);
                     ok = false;
                 }
@@ -36,7 +36,6 @@ internal sealed class LivePollingWorker(FeedPoller poller, IOptions<LiveOptions>
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Shutting down.
         }
     }
 }

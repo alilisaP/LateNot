@@ -116,7 +116,6 @@ public class EventPlannerTests
         Assert.IsType<PlanOutcome.EventNotFound>(outcome);
     }
 
-    // --- fallback ("if you miss it") ---
 
     [Fact]
     public async Task Fallback_is_the_first_trip_whose_first_vehicle_leaves_after_the_planned_one()
@@ -186,9 +185,8 @@ public class EventPlannerTests
         Assert.Same(late, planned.Leave!.Itinerary);
     }
 
-    // --- chaining: leaving straight from the previous event ---
 
-    /// <summary>The lecture at Uni ends 08:50; the meeting at Work (09:15, arrive 10 min early) follows.</summary>
+    /// <summary>The lecture at Uni ends 08:50; the meeting at Work (09:15) follows.</summary>
     private static PrecedingEvent Lecture(Instant? ends = null, PlaceInfo? place = null) =>
         new(Guid.NewGuid(), "Lecture", At(7, 20), ends ?? At(8, 50), place ?? Uni);
 

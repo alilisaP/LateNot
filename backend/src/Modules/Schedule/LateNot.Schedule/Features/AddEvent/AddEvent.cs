@@ -47,7 +47,6 @@ internal static class AddEventEndpoint
     {
         if (validator.ToProblem(request) is { } problem) return problem;
 
-        // The owner query filter also applies here: another user's place is "not found".
         var place = await db.Places.FirstOrDefaultAsync(p => p.Id == request.PlaceId, ct);
         if (place is null)
             return Results.Problem(title: "Place not found.", statusCode: StatusCodes.Status404NotFound);

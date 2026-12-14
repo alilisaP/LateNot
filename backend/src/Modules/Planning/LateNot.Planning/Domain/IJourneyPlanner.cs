@@ -2,17 +2,10 @@ namespace LateNot.Planning.Domain;
 
 public interface IJourneyPlanner
 {
-    /// <summary>
-    /// Itineraries arriving by <see cref="JourneyRequest.ArriveBy"/>, as returned by the planner (best first).
-    /// Empty when no route exists. Throws <see cref="JourneyPlanningException"/> when the planner fails.
-    /// </summary>
+    /// <summary>Itineraries arriving by the deadline, best first. Throws <see cref="JourneyPlanningException"/> when the planner fails.</summary>
     Task<IReadOnlyList<Itinerary>> PlanArriveByAsync(JourneyRequest request, CancellationToken ct = default);
 
-    /// <summary>
-    /// Itineraries leaving no earlier than <see cref="DepartAfterRequest.EarliestDeparture"/>, soonest first. These may
-    /// arrive after any deadline, which is what makes them useful for "what if I miss this one".
-    /// Throws <see cref="JourneyPlanningException"/> when the planner fails.
-    /// </summary>
+    /// <summary>Itineraries leaving no earlier than the given time, soonest first; they may arrive after any deadline.</summary>
     Task<IReadOnlyList<Itinerary>> PlanDepartAfterAsync(DepartAfterRequest request, CancellationToken ct = default);
 }
 

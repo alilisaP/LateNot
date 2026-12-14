@@ -14,7 +14,6 @@ internal static class ListEventsEndpoint
 
     public static void Map(IEndpointRouteBuilder app) => app.MapGet("/events", Handle);
 
-    /// <summary>Events overlapping [from, to).</summary>
     private static async Task<IResult> Handle(DateTimeOffset from, DateTimeOffset to, ScheduleDbContext db, CancellationToken ct)
     {
         if (to <= from)
@@ -27,7 +26,7 @@ internal static class ListEventsEndpoint
 
         var events = await db.Events.AsNoTracking()
             .Include(e => e.Place)
-            // A series can only have occurrences in the window if it began before the window ends.
+            // A series can only occur in the window if it began before the window ends.
             .Where(e => e.StartUtc < toInstant && (e.RecurrenceRule != null || e.EndUtc > fromInstant))
             .ToListAsync(ct);
 
@@ -39,7 +38,6 @@ internal static class ListEventsEndpoint
         return Results.Ok(occurrences);
     }
 
-    /// <summary>Occurrences that overlap the window, including one that started before it and is still running.</summary>
     private static IEnumerable<Occurrence> OverlappingOccurrences(Event e, Instant from, Instant to)
     {
         var length = e.EndUtc - e.StartUtc;

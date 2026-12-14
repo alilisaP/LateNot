@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from './client'
 import { todayQueryKey } from './today'
 
-/** What one sync did. */
 export type SyncReport = {
   created: number
   updated: number
@@ -18,7 +17,7 @@ export type SyncReport = {
 export type CalendarDto = {
   id: string
   name: string
-  /** Only the website the calendar lives on: the full address is a secret and is never sent back. */
+  /** Only the host: the full address is a secret. */
   source: string
   timeZoneId: string
   lastSyncedAt: string | null
@@ -26,7 +25,6 @@ export type CalendarDto = {
   eventCount: number
   unresolvedLocations: string[]
   pendingLocations: number
-  /** Present right after linking or syncing. */
   report?: SyncReport | null
 }
 
@@ -47,7 +45,7 @@ function useRefreshAfterSync() {
     ])
 }
 
-/** Links a calendar and reads it once. This can take a while: new places are looked up one at a time. */
+/** Links a calendar and reads it once; slow, as new places are looked up one at a time. */
 export function useLinkCalendar() {
   const refresh = useRefreshAfterSync()
   return useMutation({

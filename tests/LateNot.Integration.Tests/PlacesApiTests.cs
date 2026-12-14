@@ -14,7 +14,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>Changing and removing places, and searching for an address to add one.</summary>
 public class PlacesApiTests : IClassFixture<LateNotApiFactory>
 {
     private readonly FakeGeocoder _geocoder = new();
@@ -53,7 +52,6 @@ public class PlacesApiTests : IClassFixture<LateNotApiFactory>
         }
     }
 
-    // ---- changing
 
     [Fact]
     public async Task A_place_can_be_renamed_moved_and_given_an_address()
@@ -135,7 +133,6 @@ public class PlacesApiTests : IClassFixture<LateNotApiFactory>
         Assert.Equal(2, updated.EventCount);
     }
 
-    // ---- deleting
 
     [Fact]
     public async Task A_place_nothing_happens_at_can_be_deleted()
@@ -197,7 +194,6 @@ public class PlacesApiTests : IClassFixture<LateNotApiFactory>
         Assert.Single((await owner.GetFromJsonAsync<PlaceResponse[]>("/places"))!);
     }
 
-    // ---- searching for an address
 
     [Fact]
     public async Task Search_returns_the_candidates_for_the_user_to_choose_from()

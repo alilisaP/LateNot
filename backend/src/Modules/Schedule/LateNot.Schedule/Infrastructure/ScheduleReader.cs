@@ -7,7 +7,6 @@ namespace LateNot.Schedule.Infrastructure;
 
 internal sealed class ScheduleReader(ScheduleDbContext db, IClock clock) : IScheduleReader
 {
-    /// <summary>How far ahead to look for the "next" occurrence of a recurring event.</summary>
     private static readonly Duration NextOccurrenceSearch = Duration.FromDays(400);
 
     public async Task<EventForPlanning?> GetEventAsync(Guid eventId, Instant? occurrenceStart = null, CancellationToken ct = default)
@@ -34,7 +33,6 @@ internal sealed class ScheduleReader(ScheduleDbContext db, IClock clock) : ISche
     public async Task<IReadOnlyList<EventForPlanning>> GetEventsStartingBetweenAsync(
         Instant from, Instant to, CancellationToken ct = default)
     {
-        // A series can have occurrences in the window whenever it began before the window ends.
         var events = await db.Events.AsNoTracking().Include(e => e.Place)
             .Where(e => e.StartUtc < to && (e.RecurrenceRule != null || e.StartUtc >= from))
             .ToListAsync(ct);

@@ -4,7 +4,6 @@ import { cx } from '../../lib/cx'
 
 type Props = Omit<LinkProps, 'aria-label' | 'children'> & { label: string; children: ReactNode }
 
-/** A round icon that goes to another screen: the link twin of IconButton. */
 export function IconLink({ label, className, children, ...rest }: Props) {
   return (
     <Link

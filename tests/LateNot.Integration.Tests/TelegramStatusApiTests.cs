@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>Whether Telegram is linked, linking with one tap on the phone, and unlinking.</summary>
 public class TelegramStatusApiTests : IClassFixture<LateNotApiFactory>
 {
     private readonly LateNotApiFactory _base;
@@ -34,7 +33,7 @@ public class TelegramStatusApiTests : IClassFixture<LateNotApiFactory>
         return (user, client);
     }
 
-    /// <summary>The bot receives a message from a chat, as the polling service would hand it over.</summary>
+    /// <summary>The bot receives a message from a chat.</summary>
     private async Task<string?> Message(Guid user, long chatId, string text)
     {
         string? reply = null;

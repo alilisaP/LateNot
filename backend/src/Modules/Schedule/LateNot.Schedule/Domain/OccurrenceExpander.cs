@@ -7,23 +7,17 @@ using Duration = NodaTime.Duration;
 
 namespace LateNot.Schedule.Domain;
 
-/// <summary>One concrete instance of an event (a one-off event has exactly one).</summary>
 public sealed record Occurrence(Instant Start, Instant End);
 
 /// <summary>
-/// Expands an iCalendar RRULE into concrete occurrences.
-/// The rule is evaluated on the event's local wall clock (a 06:00 lesson stays at 06:00 across daylight-saving
-/// changes), and each local time is then resolved to an instant with NodaTime. A local time that does not exist
-/// (spring-forward gap) moves forward by the gap; one that happens twice (autumn overlap) uses the first.
-/// The duration is kept as elapsed time of the first occurrence. Occurrences whose start is in
-/// <c>excludedStarts</c> (cancelled or moved elsewhere) are left out.
+/// Expands an RRULE on the event's local wall clock (a 06:00 event stays 06:00 across DST). A nonexistent local time moves
+/// forward by the gap; an ambiguous one uses the first. Duration is elapsed time; excluded starts are left out.
 /// </summary>
 public static class OccurrenceExpander
 {
-    /// <summary>Safety net for open-ended rules (e.g. a daily rule asked for a decade).</summary>
+    /// <summary>Cap for open-ended rules.</summary>
     public const int MaxOccurrences = 1000;
 
-    /// <summary>Occurrences that start in [<paramref name="from"/>, <paramref name="to"/>), in order.</summary>
     public static IReadOnlyList<Occurrence> Expand(
         Instant firstStart, Instant firstEnd, string timeZoneId, string? recurrenceRule, Instant from, Instant to,
         IReadOnlyCollection<Instant>? excludedStarts = null)
@@ -43,7 +37,7 @@ public static class OccurrenceExpander
             RecurrenceRule = new RecurrencePattern(recurrenceRule),
         };
 
-        // Search a day either side of the window: local wall-clock times can map up to a day away from UTC.
+        // Local times can map up to a day away from UTC, so search a day either side.
         var searchFrom = (from - Duration.FromDays(1)).InZone(zone).LocalDateTime;
         var searchTo = (to + Duration.FromDays(1)).InZone(zone).LocalDateTime;
 
@@ -62,7 +56,7 @@ public static class OccurrenceExpander
         return result;
     }
 
-    /// <summary>Null when the rule is usable, otherwise a message saying what is wrong with it.</summary>
+    /// <summary>Null when the rule is usable, otherwise what is wrong with it.</summary>
     public static string? Validate(string recurrenceRule)
     {
         if (string.IsNullOrWhiteSpace(recurrenceRule)) return "Recurrence rule must not be empty.";

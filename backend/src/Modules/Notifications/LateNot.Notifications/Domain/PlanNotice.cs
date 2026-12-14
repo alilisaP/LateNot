@@ -3,10 +3,7 @@ using NodaTime;
 
 namespace LateNot.Notifications.Domain;
 
-/// <summary>
-/// What the user last heard about one occurrence's plan (from a staged reminder or a change message), and how many change messages
-/// they got. It is the baseline that later plans are compared with, and it survives restarts so a restart never repeats a message.
-/// </summary>
+/// <summary>The baseline later plans are compared with: what the user last heard, and how many change messages they got.</summary>
 public class PlanNotice : IOwnedByUser
 {
     private PlanNotice() { }
@@ -33,10 +30,10 @@ public class PlanNotice : IOwnedByUser
     public PlanSnapshot Snapshot => new(LeaveAt, Signature, Late);
     public ChangeHistory History => new(Notices, LastNoticeAt);
 
-    /// <summary>A staged reminder (or the first sighting) told the user this plan; it is the new baseline, with no change message counted.</summary>
+    /// <summary>Set by a staged reminder or first sighting; no change message is counted.</summary>
     public void Told(PlanSnapshot snapshot, Instant now) => Apply(snapshot, now);
 
-    /// <summary>A change message with this plan was sent.</summary>
+    /// <summary>Set when a change message was sent.</summary>
     public void Changed(PlanSnapshot snapshot, Instant now)
     {
         Apply(snapshot, now);

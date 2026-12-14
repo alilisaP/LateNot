@@ -11,7 +11,7 @@ public class ReminderScheduleTests
     private static Instant Local(int y, int mo, int d, int h, int mi) =>
         new LocalDateTime(y, mo, d, h, mi).InZoneStrictly(Warsaw).ToInstant();
 
-    /// <summary>The event starts 30 min after the leave time (a 30 min trip).</summary>
+    /// <summary>The event starts 30 min after the leave time.</summary>
     private static IReadOnlyList<Reminder> Build(Instant leave, Duration? tripLength = null)
         => ReminderSchedule.Build(leave, leave + (tripLength ?? Duration.FromMinutes(30)), Warsaw, Rules);
 
@@ -38,7 +38,7 @@ public class ReminderScheduleTests
 
         var evening = DueOf(Build(leave), ReminderStage.EveningBefore);
 
-        Assert.Equal(Instant.FromUtc(2026, 3, 29, 18, 0), evening); // 20:00 CEST = 18:00Z
+        Assert.Equal(Instant.FromUtc(2026, 3, 29, 18, 0), evening);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class ReminderScheduleTests
 
         var evening = DueOf(Build(leave), ReminderStage.EveningBefore);
 
-        Assert.Equal(Instant.FromUtc(2026, 10, 25, 19, 0), evening); // 20:00 CET = 19:00Z
+        Assert.Equal(Instant.FromUtc(2026, 10, 25, 19, 0), evening);
     }
 
     [Fact]
@@ -133,7 +133,6 @@ public class ReminderScheduleTests
         Assert.Empty(pending);
     }
 
-    // --- "start getting ready" ---
 
     [Fact]
     public void Get_ready_is_due_90_minutes_before_the_event_starts()
@@ -196,7 +195,7 @@ public class ReminderScheduleTests
     [Fact]
     public void The_four_stages_keep_stable_stored_numbers()
     {
-        // These ints are stored in notification_log; changing them would reinterpret old rows.
+        // Stored in notification_log: changing them would reinterpret old rows.
         Assert.Equal(1, (int)ReminderStage.EveningBefore);
         Assert.Equal(2, (int)ReminderStage.LeavingSoon);
         Assert.Equal(3, (int)ReminderStage.LeaveNow);

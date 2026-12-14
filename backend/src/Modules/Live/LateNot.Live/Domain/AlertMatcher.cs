@@ -4,10 +4,7 @@ namespace LateNot.Live.Domain;
 
 public static class AlertMatcher
 {
-    /// <summary>
-    /// The alerts about any of <paramref name="lines"/> that apply during the journey, each with the requested lines it names
-    /// (line ids are compared ignoring case: "l21" matches "L21"). Order of the feed is kept.
-    /// </summary>
+    /// <summary>Alerts about any of the lines that apply during the journey; line ids compare ignoring case.</summary>
     public static IReadOnlyList<(ServiceAlert Alert, IReadOnlyList<string> Lines)> ForLines(
         IEnumerable<ServiceAlert> alerts, IReadOnlyCollection<string> lines, Instant from, Instant to)
     {

@@ -12,7 +12,7 @@ import { SelectField, TextAreaField, TextField } from './ui/Field'
 
 const ARRIVE_EARLY = [0, 5, 10, 15, 30]
 
-/** "Every week on Tuesdays" names the weekday of the chosen date, so the choice says what it will do. */
+/** Names the weekday of the chosen date, so the choice says what it will do. */
 function chipLabel(choice: Repeat, date: string): string {
   if (choice === 'custom') return 'Custom (kept as is)'
   if (choice === 'weekdays') return 'Weekdays'
@@ -21,7 +21,7 @@ function chipLabel(choice: Repeat, date: string): string {
 
 type Props = { mode: FormMode | null; onClose: () => void }
 
-/** Add an event, or change one. The form is rebuilt each time the sheet opens, so it never shows the last event's values. */
+/** Add or change an event. The form is rebuilt each time the sheet opens. */
 export function EventFormSheet({ mode, onClose }: Props) {
   return (
     <Sheet open={mode !== null} onClose={onClose} title={mode ? formTitle(mode) : ''}>
@@ -41,7 +41,7 @@ function EventForm({ mode, onDone }: { mode: FormMode; onDone: () => void }) {
   const editOccurrence = useEditOccurrence()
   const saving = create.isPending || update.isPending || editOccurrence.isPending
 
-  // With a single place to choose from there is nothing to choose.
+  // A single place leaves nothing to choose.
   const effective: FormValues = { ...values, placeId: values.placeId || (places?.length === 1 ? places[0].id : '') }
   const errors = tried ? validate(effective) : {}
 

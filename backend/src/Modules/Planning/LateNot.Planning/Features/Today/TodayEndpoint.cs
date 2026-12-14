@@ -13,7 +13,6 @@ internal static class TodayEndpoint
         app.MapGet("/today", async (DayPlanner planner, IClock clock, CancellationToken ct) =>
             Results.Ok(await planner.BuildAsync(clock.GetCurrentInstant().InZone(DayPlanner.Zone).Date, ct)));
 
-        // The same view for any day (the calendar's day list uses it): GET /days/2026-12-09
         app.MapGet("/days/{date}", async (string date, DayPlanner planner, CancellationToken ct) =>
         {
             var parsed = LocalDatePattern.Iso.Parse(date);

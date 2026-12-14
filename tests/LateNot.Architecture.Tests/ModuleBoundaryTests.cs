@@ -2,10 +2,7 @@ using System.Xml.Linq;
 
 namespace LateNot.Architecture.Tests;
 
-/// <summary>
-/// Enforces the modular-monolith rules on the project reference graph:
-/// modules never reference each other's implementation, only another module's .Contracts.
-/// </summary>
+/// <summary>Modules reference only each other's .Contracts, never an implementation.</summary>
 public class ModuleBoundaryTests
 {
     private static readonly string[] Modules = ["Schedule", "Planning", "Live", "Notifications", "Map"];

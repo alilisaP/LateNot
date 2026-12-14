@@ -7,22 +7,13 @@ using NodaTime;
 
 namespace LateNot.Planning.Features.Today;
 
-/// <param name="Date">The local (Warsaw) day.</param>
-/// <param name="Now">When this was worked out, so the app can say "leave in 23 min" without trusting its own clock.</param>
 public sealed record DayResponse(DateOnly Date, string TimeZone, DateTimeOffset Now, IReadOnlyList<DayEventResponse> Events);
 
-/// <param name="State">"upcoming", "inProgress" or "over". Only upcoming events are planned.</param>
-/// <param name="Plan">Null for events that are not upcoming, and for upcoming ones past the planning cap.</param>
+/// <param name="State">"upcoming", "inProgress" or "over"; only upcoming events are planned.</param>
 public sealed record DayEventResponse(
     Guid EventId, string Title, DateTimeOffset Start, DateTimeOffset? End, PlaceResponse Place, string State, DayPlanResponse? Plan);
 
-/// <param name="Status">
-/// "onTime" (a journey arrives in time), "delayed" (the same, but a vehicle is running late), "late" (delays make every journey
-/// arrive after the deadline), "noRoute" (nothing arrives in time on the timetable), "noOrigin" (no default origin set),
-/// "stayPut" (the previous event is at the same place), "unavailable" (the journey planner could not be asked).
-/// </param>
-/// <param name="DelayMinutes">The largest delay of any ride, 0 when none is late.</param>
-/// <param name="LateByMinutes">How long after the deadline the soonest journey arrives; 0 unless the status is "late".</param>
+/// <param name="Status">"onTime", "delayed", "late", "noRoute", "noOrigin", "stayPut" or "unavailable".</param>
 public sealed record DayPlanResponse(
     string Status,
     string OriginName,
@@ -37,23 +28,18 @@ public sealed record DayPlanResponse(
     ChainResponse? Chain,
     IReadOnlyList<DayAlertResponse> Alerts);
 
-/// <param name="From">The stop to board at.</param>
 public sealed record DayRideResponse(string Mode, string? Line, string From, DateTimeOffset Departs, int DelayMinutes);
 
-/// <summary>A service notice on a line of the journey; the full text is behind the bot's /alerts for now.</summary>
+/// <summary>A service notice on a line of the journey.</summary>
 public sealed record DayAlertResponse(string Id, string Header, IReadOnlyList<string> Lines);
 
-/// <summary>
-/// The day at a glance: each event of the day, and for those still to come, when to leave and what to take.
-/// Planning is sequential (the schedule's database connection is not shared between parallel calls) and capped, so a busy day
-/// cannot flood OpenTripPlanner.
-/// </summary>
+/// <summary>The day at a glance: each event and, for upcoming ones, when to leave. Planned sequentially and capped.</summary>
 internal sealed class DayPlanner(
     IScheduleReader schedule, EventPlanner planner, ILiveAlerts alerts, IClock clock, ILogger<DayPlanner>? logger = null)
 {
     public static readonly DateTimeZone Zone = DateTimeZoneProviders.Tzdb["Europe/Warsaw"];
 
-    /// <summary>At most this many upcoming events are planned per request.</summary>
+    /// <summary>Upcoming events planned per request.</summary>
     public const int MaxPlanned = 12;
 
     public async Task<DayResponse> BuildAsync(LocalDate date, CancellationToken ct = default)
@@ -75,7 +61,7 @@ internal sealed class DayPlanner(
             if (state == "upcoming" && planned < MaxPlanned)
             {
                 planned++;
-                // One failed call means OpenTripPlanner is down: do not wait for a timeout once per remaining event.
+                // OpenTripPlanner is down: skip the rest instead of timing out per event.
                 plan = plannerDown ? Unavailable() : await PlanAsync(evt, now, eventZone, ct);
                 plannerDown |= plan?.Status == "unavailable";
             }
@@ -91,7 +77,7 @@ internal sealed class DayPlanner(
     private static string StateOf(EventForPlanning evt, Instant now)
     {
         if (evt.StartUtc > now) return "upcoming";
-        // Without a known end an event that has started counts as over rather than running forever.
+        // An event without a known end counts as over once it has started.
         return evt.EndUtc is { } end && end > now ? "inProgress" : "over";
     }
 
@@ -100,7 +86,6 @@ internal sealed class DayPlanner(
         PlanOutcome outcome;
         try
         {
-            // Nothing can start before now: a trip whose walk should already have begun is no option.
             outcome = await planner.PlanAsync(evt.Id, fromPlaceId: null, evt.StartUtc, notBeforeFloor: now, ct: ct);
         }
         catch (JourneyPlanningException e)
@@ -149,7 +134,7 @@ internal sealed class DayPlanner(
 
     private static DayPlanResponse Unavailable() => Empty("unavailable", "");
 
-    /// <summary>Whole minutes of lateness, counting anything under a minute as on time (the estimates are not that exact).</summary>
+    /// <summary>Whole minutes late; under a minute counts as on time.</summary>
     private static int DelayMinutes(Duration d) => d >= Duration.FromMinutes(1) ? (int)Math.Round(d.TotalMinutes) : 0;
 
     private static DateTimeOffset Local(Instant instant, DateTimeZone zone) => instant.InZone(zone).ToDateTimeOffset();

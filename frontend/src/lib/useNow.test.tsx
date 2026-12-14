@@ -14,12 +14,12 @@ describe('useNow', () => {
   })
 
   it('moves on by itself, so a greeting changes when the time of day does', () => {
-    vi.setSystemTime(new Date('2026-12-08T10:59:00Z')) // 11:59 in Warsaw: still morning
+    vi.setSystemTime(new Date('2026-12-08T10:59:00Z'))
     const { result } = renderHook(() => useNow(30_000))
     expect(greetingFor(result.current)).toBe('Good morning')
 
     act(() => {
-      vi.advanceTimersByTime(90_000) // 12:00:30
+      vi.advanceTimersByTime(90_000)
     })
 
     expect(greetingFor(result.current)).toBe('Good afternoon')
@@ -29,7 +29,7 @@ describe('useNow', () => {
     vi.setSystemTime(new Date('2026-12-08T10:00:00Z'))
     const { result } = renderHook(() => useNow(10 * 60_000))
 
-    vi.setSystemTime(new Date('2026-12-08T15:00:00Z')) // hours passed while the app was in the background
+    vi.setSystemTime(new Date('2026-12-08T15:00:00Z'))
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })

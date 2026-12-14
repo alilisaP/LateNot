@@ -39,7 +39,6 @@ describe('ConnectionCard', () => {
     stubApi({ health: true })
     const { container } = renderApp(<ConnectionCard hideWhenConnected />)
 
-    // nothing while checking, and nothing once connected
     expect(container).toBeEmptyDOMElement()
     await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 20))

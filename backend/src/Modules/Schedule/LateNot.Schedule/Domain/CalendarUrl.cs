@@ -3,13 +3,10 @@ using System.Net.Sockets;
 
 namespace LateNot.Schedule.Domain;
 
-/// <summary>Rules for the address of a calendar feed the server will fetch on the user's behalf.</summary>
+/// <summary>Rules for feed addresses the server fetches on the user's behalf.</summary>
 public static class CalendarUrl
 {
-    /// <summary>
-    /// Accepts https (and <c>webcal://</c>, which is https in disguise). Anything that points at the machine itself or a
-    /// private network is refused, so the feature cannot be used to probe the local network.
-    /// </summary>
+    /// <summary>Accepts https and webcal; refuses loopback and private networks.</summary>
     public static bool TryNormalize(string? text, out Uri uri, out string error)
     {
         uri = null!;
@@ -40,7 +37,7 @@ public static class CalendarUrl
         return true;
     }
 
-    /// <summary>The address without its secret parts, safe to show: just the host.</summary>
+    /// <summary>Just the host: safe to show.</summary>
     public static string Mask(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? $"{u.Host}/…" : "…";
 
     private static bool IsLocalHost(string host)

@@ -21,10 +21,10 @@ export function PlacesPage() {
   const [mode, setMode] = useState<PlaceMode | null>(null)
   const [note, setNote] = useState<string | null>(null)
 
-  // Locations calendars mention that could not be found on the map, once each, however many calendars have them.
+  // Calendar locations not found on the map, once each.
   const unresolved = useMemo(() => [...new Set((calendars ?? []).flatMap((c) => c.unresolvedLocations))], [calendars])
 
-  /** A place added for a location a calendar mentioned: read those calendars again so their events appear. */
+  /** A place added for a calendar location: sync those calendars again. */
   function afterSaved(place: PlaceDto, saved: PlaceMode) {
     const text = saved.kind === 'create' ? saved.name : undefined
     const affected = (calendars ?? []).filter((c) => text && c.unresolvedLocations.includes(text))

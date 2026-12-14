@@ -2,7 +2,7 @@ using NodaTime;
 
 namespace LateNot.Live.Domain;
 
-/// <summary>Every stop's position, shared by all trips (a trip only stores an index into it, which keeps a day of trips small).</summary>
+/// <summary>Every stop's position, shared by all trips (a trip stores only an index).</summary>
 public sealed class StopTable(string[] ids, double[] latitudes, double[] longitudes)
 {
     private readonly Dictionary<string, int> _index = ids.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i);
@@ -14,7 +14,7 @@ public sealed class StopTable(string[] ids, double[] latitudes, double[] longitu
     public double LongitudeAt(int index) => longitudes[index];
 }
 
-/// <summary>One scheduled call of a trip: which stop, and arrival/departure in seconds after the service day's start.</summary>
+/// <summary>One call of a trip: the stop, and arrival/departure in seconds after the service day's start.</summary>
 public readonly record struct StopTime(int StopIndex, int ArrivalSeconds, int DepartureSeconds);
 
 public readonly record struct ScheduledStop(string StopId, double Latitude, double Longitude, Instant Arrival, Instant Departure);
@@ -27,7 +27,7 @@ public sealed class ScheduledTrip(string tripId, string routeId, LocalDate servi
     public LocalDate ServiceDate { get; } = serviceDate;
     public int StopCount => times.Length;
 
-    /// <summary>The trips with the same key are run by the same vehicle, in order of departure (see <see cref="Domain.TripId.BlockKey"/>).</summary>
+    /// <summary>Trips with the same key are run by one vehicle, in departure order.</summary>
     public string BlockKey { get; } = tripId.Contains(':') ? tripId[..tripId.LastIndexOf(':')] : tripId;
 
     public ScheduledStop StopAt(int i)

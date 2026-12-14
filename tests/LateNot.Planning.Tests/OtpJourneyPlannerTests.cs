@@ -54,7 +54,7 @@ public class OtpJourneyPlannerTests
         Assert.Equal("1:M1:PcM:MLO", metro.TripId);
         Assert.Equal("Stokłosy", metro.From.Name);
         Assert.NotNull(metro.From.StopId);
-        Assert.Equal(Duration.Zero, metro.Delay); // no real-time data in the fixture
+        Assert.Equal(Duration.Zero, metro.Delay);
         Assert.False(legs[0].IsTransit);
         Assert.Null(legs[0].RouteShortName);
         Assert.Null(legs[0].TripId);
@@ -120,7 +120,7 @@ public class OtpJourneyPlannerTests
         var legs = (await planner.PlanArriveByAsync(Request)).Single().Legs;
 
         Assert.Equal("_p~iF~ps|U_ulLnnqC", legs[0].Geometry);
-        Assert.Null(legs[1].Geometry); // empty means no line, not a line of nothing
+        Assert.Null(legs[1].Geometry);
     }
 
     [Fact]

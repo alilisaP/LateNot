@@ -10,7 +10,7 @@ using Testcontainers.PostgreSql;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>Boots the real API against a throwaway PostGIS container; the current user comes from the X-Test-User header.</summary>
+/// <summary>Boots the API against a throwaway PostGIS container; the user comes from the X-Test-User header.</summary>
 public sealed class LateNotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string UserHeader = "X-Test-User";
@@ -23,7 +23,7 @@ public sealed class LateNotApiFactory : WebApplicationFactory<Program>, IAsyncLi
         await WaitUntilAcceptingConnectionsAsync();
     }
 
-    /// <summary>The postgis image restarts the server once during init, so the first "ready" can be premature.</summary>
+    /// <summary>The postgis image restarts once during init, so the first "ready" can be premature.</summary>
     private async Task WaitUntilAcceptingConnectionsAsync()
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
@@ -62,7 +62,7 @@ public sealed class LateNotApiFactory : WebApplicationFactory<Program>, IAsyncLi
         });
     }
 
-    /// <summary>Runs <paramref name="action"/> in a DI scope as <paramref name="userId"/>, without an HTTP request (like a background job).</summary>
+    /// <summary>Runs the action in a DI scope as the user, like a background job.</summary>
     public async Task RunAsUserAsync(Guid userId, Func<IServiceProvider, Task> action)
     {
         AmbientUser.Current.Value = userId;

@@ -44,12 +44,11 @@ public static class ScheduleModule
         {
             var o = sp.GetRequiredService<IOptions<GeocodingOptions>>().Value;
             http.BaseAddress = new Uri(o.BaseUrl);
-            // Nominatim's policy wants an identifying User-Agent; a contact is added only if the user configured one.
             http.DefaultRequestHeaders.UserAgent.ParseAdd(
                 string.IsNullOrWhiteSpace(o.Contact) ? "LateNot/0.1" : $"LateNot/0.1 ({o.Contact})");
             http.Timeout = TimeSpan.FromSeconds(15);
         });
-        // The feed address is a secret, so the client's own request logging (which prints the address) is switched off.
+        // Request logging would print the secret feed address.
         services.AddHttpClient<ICalendarFetcher, CalendarFeedFetcher>(http =>
             {
                 http.Timeout = TimeSpan.FromSeconds(30);
@@ -82,7 +81,6 @@ public static class ScheduleModule
         return app;
     }
 
-    /// <summary>Applies pending Schedule migrations. Intended for development and tests only.</summary>
     public static async Task MigrateScheduleAsync(this IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();

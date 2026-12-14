@@ -40,7 +40,7 @@ public class OccurrenceExpanderTests
     [Fact]
     public void Weekly_rule_on_chosen_days_expands_in_order()
     {
-        var start = Local(2026, 11, 23, 8, 0); // Monday
+        var start = Local(2026, 11, 23, 8, 0);
 
         var result = Expand(start, "FREQ=WEEKLY;BYDAY=MO,WE", start, Local(2026, 12, 8, 0, 0));
 
@@ -90,12 +90,11 @@ public class OccurrenceExpanderTests
         Assert.Equal(OccurrenceExpander.MaxOccurrences, result.Count);
     }
 
-    // --- daylight saving: Warsaw springs forward on 2027-03-28 and falls back on 2026-10-25 ---
 
     [Fact]
     public void A_morning_event_stays_at_the_same_local_time_across_spring_forward()
     {
-        var start = Local(2027, 3, 26, 6, 0); // Friday, CET
+        var start = Local(2027, 3, 26, 6, 0);
 
         var result = Expand(start, "FREQ=DAILY;COUNT=4", start, start + Duration.FromDays(10));
 
@@ -107,7 +106,7 @@ public class OccurrenceExpanderTests
     [Fact]
     public void A_morning_event_stays_at_the_same_local_time_across_fall_back()
     {
-        var start = Local(2026, 10, 23, 6, 0); // Friday, CEST
+        var start = Local(2026, 10, 23, 6, 0);
 
         var result = Expand(start, "FREQ=DAILY;COUNT=4", start, start + Duration.FromDays(10));
 
@@ -118,7 +117,7 @@ public class OccurrenceExpanderTests
     [Fact]
     public void A_local_time_inside_the_spring_gap_moves_forward_instead_of_disappearing()
     {
-        var start = Local(2027, 3, 21, 2, 30); // a Sunday; 02:30 does not exist on 2027-03-28
+        var start = Local(2027, 3, 21, 2, 30);
 
         var result = Expand(start, "FREQ=WEEKLY;COUNT=2", start, start + Duration.FromDays(14));
 
@@ -129,11 +128,11 @@ public class OccurrenceExpanderTests
     [Fact]
     public void A_local_time_repeated_in_the_autumn_overlap_uses_the_first_one()
     {
-        var start = Local(2026, 10, 18, 2, 30); // a Sunday; 02:30 happens twice on 2026-10-25
+        var start = Local(2026, 10, 18, 2, 30);
 
         var result = Expand(start, "FREQ=WEEKLY;COUNT=2", start, start + Duration.FromDays(14));
 
-        Assert.Equal(Instant.FromUtc(2026, 10, 25, 0, 30), result[1].Start); // 02:30 CEST (UTC+2)
+        Assert.Equal(Instant.FromUtc(2026, 10, 25, 0, 30), result[1].Start);
     }
 
     [Fact]
@@ -159,7 +158,6 @@ public class OccurrenceExpanderTests
         Assert.All(result, o => Assert.Equal(new LocalTime(9, 0), o.Start.InZone(london).TimeOfDay));
     }
 
-    // --- validation ---
 
     [Theory]
     [InlineData("FREQ=DAILY")]

@@ -35,7 +35,7 @@ public class TelegramLinkTests
         Assert.False(link.TryComplete("AAAAAAAA", 666, Now));
         Assert.False(link.IsLinked);
         Assert.False(link.IsAuthorized(666));
-        Assert.True(link.TryComplete("K7M2QX9D", 42, Now)); // the real owner can still finish
+        Assert.True(link.TryComplete("K7M2QX9D", 42, Now));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class TelegramLinkTests
         var now = Instant.FromUtc(2026, 12, 8, 12, 0);
         var link = new TelegramLink("K7M2QX9D", now);
         Assert.True(link.TryComplete("K7M2QX9D", 4242, now));
-        link.IssueCode("ZZZZZZZZ", now); // a new code while linked, e.g. to move to another chat
+        link.IssueCode("ZZZZZZZZ", now);
 
         link.Unlink();
 
@@ -113,7 +113,7 @@ public class TelegramLinkTests
         Assert.Null(link.LinkedAt);
         Assert.Null(link.PendingCode);
         Assert.False(link.IsAuthorized(4242));
-        Assert.False(link.TryComplete("ZZZZZZZZ", 4242, now)); // the old code no longer works
+        Assert.False(link.TryComplete("ZZZZZZZZ", 4242, now));
     }
 
     [Fact]

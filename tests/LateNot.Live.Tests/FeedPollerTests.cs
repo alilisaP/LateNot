@@ -61,7 +61,7 @@ public class FeedPollerTests
 
         Assert.True(ok);
         var view = _state.Positions;
-        Assert.Equal(["a"], view.Vehicles.Select(v => v.VehicleId)); // b is stale
+        Assert.Equal(["a"], view.Vehicles.Select(v => v.VehicleId));
         Assert.Equal(Instant.FromUnixTimeSeconds(At(0)), view.FeedTime);
         Assert.Equal(Now, view.FetchedAt);
         Assert.Equal(2, view.LastReport!.Received);

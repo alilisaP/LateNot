@@ -6,7 +6,7 @@ import { ButtonLink } from './ui/ButtonLink'
 import { Card } from './ui/Card'
 import { StatusPill } from './ui/StatusPill'
 
-/** The big card at the top of Today: the next event, when to leave for it, and a button to see the route. */
+/** The next event, when to leave for it, and a button to see the route. */
 export function NextUpCard({ event, now }: { event: DayEvent; now: Date }) {
   const { plan } = event
   const leaveAt = plan?.leaveAt ?? null

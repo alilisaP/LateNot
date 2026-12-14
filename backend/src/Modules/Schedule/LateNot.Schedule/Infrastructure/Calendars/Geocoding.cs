@@ -8,15 +8,15 @@ namespace LateNot.Schedule.Infrastructure.Calendars;
 
 public sealed record GeocodeResult(double Latitude, double Longitude);
 
-/// <summary>One candidate for an address search. <paramref name="Name"/> is the place's own name when it has one (a school, a shop), else null.</summary>
+/// <summary>One candidate for an address search; Name is the place's own name, if any.</summary>
 public sealed record GeocodedPlace(string DisplayName, string? Name, double Latitude, double Longitude);
 
-/// <summary>Turns an address into coordinates. Returns null when the address is unknown; throws <see cref="GeocodingException"/> when the service failed.</summary>
+/// <summary>Turns an address into coordinates; null when unknown, throws <see cref="GeocodingException"/> when the service failed.</summary>
 public interface IGeocoder
 {
     Task<GeocodeResult?> GeocodeAsync(string query, CancellationToken ct = default);
 
-    /// <summary>The best few matches for a typed address or name, for the user to choose from. Empty when unknown.</summary>
+    /// <summary>The best few matches, for the user to choose from.</summary>
     Task<IReadOnlyList<GeocodedPlace>> SearchAsync(string query, int limit, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<GeocodedPlace>>([]);
 }
@@ -29,20 +29,16 @@ public sealed class GeocodingOptions
 
     public string BaseUrl { get; set; } = "https://nominatim.openstreetmap.org/";
 
-    /// <summary>Comma-separated ISO country codes to search in; empty searches everywhere.</summary>
+    /// <summary>Comma-separated ISO country codes; empty searches everywhere.</summary>
     public string CountryCodes { get; set; } = "pl";
 
-    /// <summary>
-    /// Optional contact (e.g. an email) added to the User-Agent. Nominatim's usage policy asks clients to identify
-    /// themselves; nothing personal is sent unless this is set.
-    /// </summary>
+    /// <summary>Optional contact added to the User-Agent, as Nominatim's policy asks; nothing personal is sent unless set.</summary>
     public string? Contact { get; set; }
 
-    /// <summary>Nominatim allows at most one request per second.</summary>
     public int MinIntervalMilliseconds { get; set; } = 1100;
 }
 
-/// <summary>Geocoding with OpenStreetMap's Nominatim, following its usage policy: identified client, at most one request a second.</summary>
+/// <summary>Nominatim geocoding with an identified client and at most one request a second.</summary>
 internal sealed class NominatimGeocoder(HttpClient http, IOptions<GeocodingOptions> options, NominatimThrottle throttle) : IGeocoder
 {
     public async Task<GeocodeResult?> GeocodeAsync(string query, CancellationToken ct = default)
@@ -87,7 +83,7 @@ internal sealed class NominatimGeocoder(HttpClient http, IOptions<GeocodingOptio
     }
 }
 
-/// <summary>Spaces out requests process-wide, whichever scope makes them.</summary>
+/// <summary>Spaces out requests process-wide.</summary>
 internal sealed class NominatimThrottle
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -109,7 +105,7 @@ internal sealed class NominatimThrottle
     }
 }
 
-/// <summary>Remembers, for a day, addresses the geocoder did not know, so each sync does not ask again.</summary>
+/// <summary>Remembers unknown addresses for a day so each sync does not ask again.</summary>
 internal sealed class UnknownLocationCache(TimeProvider? time = null)
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromHours(24);

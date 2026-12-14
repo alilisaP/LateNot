@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/**
- * The current time, kept fresh: it ticks every <paramref name="everyMs"/> and again the moment the app comes back to the front
- * (a phone app can sit in the background for hours, and "Good morning" must not still be showing at 3 p.m.).
- */
+/** The current time: ticks every everyMs and when the app returns to the front. */
 export function useNow(everyMs = 30_000): Date {
   const [now, setNow] = useState(() => new Date())
 

@@ -8,37 +8,29 @@ using NodaTime;
 
 namespace LateNot.Notifications.Features.Telegram;
 
-/// <summary>
-/// Decides the reply to one incoming bot message. Only the linked chat is ever answered; the single exception is a
-/// successful <c>/start &lt;code&gt;</c>. Everyone else gets silence, so the bot reveals nothing to strangers.
-/// </summary>
+/// <summary>Replies to one bot message. Only the linked chat is answered (plus a successful /start code); strangers get silence.</summary>
 internal sealed class BotCommandHandler(
     NotificationsDbContext db, IScheduleReader schedule, ILeavePlanProvider leavePlans, ILiveAlerts liveAlerts, IClock clock)
 {
     private const string CommandList = "Commands: /today, /tomorrow, /next, /options, /alerts, /here";
 
-    /// <summary>
-    /// The reply to <c>/here</c>. The bot service recognises it and attaches a "share my location" button; the user then taps it
-    /// and the location arrives as a message (see <see cref="HandleLocationAsync"/>).
-    /// </summary>
+    /// <summary>The reply to /here; the sender attaches a "share my location" button.</summary>
     public const string ShareLocationPrompt =
         "Tap the button below to share your location and I'll plan your next trip from where you are. " +
         "(Your location is only used for that plan and is not stored.)";
 
-    /// <summary>How many journeys /alerts looks at, and how many notices it prints.</summary>
     private const int AlertEvents = 5, AlertsListed = 8;
     private static readonly Duration AlertHorizon = Duration.FromHours(36);
 
     private static readonly DateTimeZone Warsaw = DateTimeZoneProviders.Tzdb["Europe/Warsaw"];
     private static readonly Duration NextHorizon = Duration.FromDays(7);
 
-    /// <returns>The reply text, or null when the message must be ignored.</returns>
     public async Task<string?> HandleAsync(long chatId, string? text, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
 
         var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var command = parts[0].Split('@')[0].ToLowerInvariant(); // "/today@MyBot" in group chats
+        var command = parts[0].Split('@')[0].ToLowerInvariant();
         var argument = parts.Length > 1 ? parts[1] : null;
 
         var link = await db.TelegramLinks.SingleOrDefaultAsync(ct);
@@ -65,11 +57,7 @@ internal sealed class BotCommandHandler(
         };
     }
 
-    /// <summary>
-    /// The user shared their location: plan the next event from there. Like text messages, only the linked chat is answered.
-    /// The coordinates are used for this one plan and are neither stored nor logged.
-    /// </summary>
-    /// <returns>The reply text, or null when the message must be ignored.</returns>
+    /// <summary>Plans the next event from a shared location, which is neither stored nor logged. Only the linked chat is answered.</summary>
     public async Task<string?> HandleLocationAsync(long chatId, double latitude, double longitude, CancellationToken ct = default)
     {
         var link = await db.TelegramLinks.SingleOrDefaultAsync(ct);
@@ -90,7 +78,7 @@ internal sealed class BotCommandHandler(
         }
     }
 
-    /// <summary>Every service notice on the lines of the next journeys, with the full text (unlike the short heads-up that is sent on its own).</summary>
+    /// <summary>Every notice on the lines of the next journeys, in full.</summary>
     private async Task<string> AlertsAsync(Instant now, CancellationToken ct)
     {
         var events = await schedule.GetEventsStartingBetweenAsync(now, now + AlertHorizon, ct);
@@ -130,7 +118,6 @@ internal sealed class BotCommandHandler(
     private async Task<string> TomorrowAsync(Instant now, CancellationToken ct)
         => await DayAsync(StartOfDay(now, daysAhead: 1), StartOfDay(now, daysAhead: 2), "Nothing planned for tomorrow.", ct);
 
-    /// <summary>Midnight (Warsaw) at the start of today + <paramref name="daysAhead"/> days.</summary>
     private static Instant StartOfDay(Instant now, int daysAhead)
         => now.InZone(Warsaw).Date.PlusDays(daysAhead).AtStartOfDayInZone(Warsaw).ToInstant();
 
@@ -150,7 +137,7 @@ internal sealed class BotCommandHandler(
         return events.Count == 0 ? "No events in the next 7 days." : await LineAsync(events[0], ct);
     }
 
-    /// <summary>The planner offers up to ten journeys; a chat message lists the best few.</summary>
+    /// <summary>A chat message lists only the best few journeys.</summary>
     private const int MaxOptionsShown = 5;
 
     private async Task<string> OptionsAsync(Instant now, CancellationToken ct)

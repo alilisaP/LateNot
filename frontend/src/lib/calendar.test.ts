@@ -21,9 +21,9 @@ describe('dates as text', () => {
   })
 
   it('numbers the weekday from Monday', () => {
-    expect(weekdayIndex('2026-12-07')).toBe(0) // a Monday
+    expect(weekdayIndex('2026-12-07')).toBe(0)
     expect(weekdayIndex('2026-12-08')).toBe(1)
-    expect(weekdayIndex('2026-12-13')).toBe(6) // a Sunday
+    expect(weekdayIndex('2026-12-13')).toBe(6)
   })
 })
 

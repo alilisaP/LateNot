@@ -9,17 +9,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LateNot.Schedule.Features.EditPlace;
 
-/// <param name="Name">The place's own name when it has one ("Warsaw IT School"), otherwise null.</param>
 public sealed record PlaceSearchResult(string DisplayName, string? Name, double Latitude, double Longitude);
 
-/// <summary>Changing and removing places, and looking an address up to add one.</summary>
 internal static class EditPlaceEndpoints
 {
     public const int MaxResults = 5;
 
     public static void Map(IEndpointRouteBuilder app)
     {
-        // Registered before {id}: "search" is not a Guid, so the two never clash.
+        // Registered before {id}: "search" is not a Guid.
         app.MapGet("/places/search", Search);
         app.MapPut("/places/{id:guid}", Update);
         app.MapDelete("/places/{id:guid}", Delete);
@@ -27,10 +25,7 @@ internal static class EditPlaceEndpoints
 
     private static IResult NotFound() => Results.Problem(title: "Place not found.", statusCode: StatusCodes.Status404NotFound);
 
-    /// <summary>
-    /// The best few matches for a typed address or place name. This only answers when asked (a search button, not as you type):
-    /// OpenStreetMap's geocoder allows about one request a second and does not permit autocomplete-style use.
-    /// </summary>
+    /// <summary>The best few matches for an address; only on request, as Nominatim forbids autocomplete.</summary>
     private static async Task<IResult> Search(string? q, IGeocoder geocoder, CancellationToken ct)
     {
         var query = q?.Trim();
@@ -64,10 +59,7 @@ internal static class EditPlaceEndpoints
         return Results.Ok(PlaceResponse.From(place) with { EventCount = events });
     }
 
-    /// <summary>
-    /// A place that events happen at cannot be deleted: they would have nowhere to be. If it is the user's start place the setting is
-    /// cleared by the database, and plans then say there is no start until another is chosen.
-    /// </summary>
+    /// <summary>A place with events cannot be deleted. Deleting the start place clears the setting.</summary>
     private static async Task<IResult> Delete(Guid id, ScheduleDbContext db, CancellationToken ct)
     {
         if (await db.Places.FirstOrDefaultAsync(p => p.Id == id, ct) is not { } place) return NotFound();

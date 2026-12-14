@@ -6,13 +6,12 @@ using NodaTime;
 
 namespace LateNot.Notifications.Tests;
 
-/// <summary>Re-planning: telling the user when the plan they were last told is no longer the plan. Shares the fakes of <see cref="ReminderServiceTests"/>.</summary>
 public partial class ReminderServiceTests
 {
     // The lecture is on the 26th at 10:15; the plan says leave at 08:15 (the metro ride is steps[1]).
     private static readonly Instant Occurrence = At(26, 10, 15);
 
-    /// <summary>The same journey with the metro running <paramref name="minutes"/> late: leave, ride and arrival all move.</summary>
+    /// <summary>The same journey with the metro running the given minutes late.</summary>
     private static LeaveInfo Delayed(int minutes)
     {
         var info = ReminderMessagesTests.Info();
@@ -155,7 +154,7 @@ public partial class ReminderServiceTests
         var late = Delayed(14);
         _plans.LateResult = late with { ArrivesAt = At(26, 10, 12), ArriveBy = At(26, 10, 5) };
         await TickAt(service, 26, 7, 31);
-        Assert.Equal(0, await TickAt(service, 26, 7, 40)); // still late: already told
+        Assert.Equal(0, await TickAt(service, 26, 7, 40));
 
         var message = Assert.Single(_channel.Sent);
         Assert.StartsWith("Heads-up: you will be late for Lecture\nWith the current delays the best journey arrives 10:12, 7 min after 10:05.", message);
@@ -182,7 +181,7 @@ public partial class ReminderServiceTests
     [Fact]
     public async Task Late_with_no_earlier_message_is_still_told()
     {
-        // No baseline exists and the very first sighting is already hopeless: staying silent would hide the one thing worth saying.
+        // No baseline and already hopeless: staying silent would hide the one thing worth saying.
         _plans.Result = null;
         _plans.LateResult = Delayed(14) with { ArrivesAt = At(26, 10, 12), ArriveBy = At(26, 10, 5) };
 
@@ -194,7 +193,7 @@ public partial class ReminderServiceTests
     public async Task A_staged_reminder_becomes_the_baseline()
     {
         var service = Service();
-        await TickAt(service, 26, 7, 55); // leaving soon is due: sent with leave time 08:15
+        await TickAt(service, 26, 7, 55);
 
         Assert.Equal(ReminderStage.LeavingSoon, Assert.Single(_log.Entries).Stage);
         Assert.Equal(At(26, 8, 15), Assert.Single(_notices.Stored).LeaveAt);
@@ -210,7 +209,7 @@ public partial class ReminderServiceTests
     public async Task The_evening_before_reminder_is_the_baseline_for_the_next_morning()
     {
         var service = Service();
-        await service.RunOnceAsync(); // 20:01 on the 25th: evening reminder says leave 08:15
+        await service.RunOnceAsync();
         Assert.Equal(At(26, 8, 15), Assert.Single(_notices.Stored).LeaveAt);
 
         _plans.Result = Delayed(8);
@@ -223,7 +222,7 @@ public partial class ReminderServiceTests
     public async Task Once_leave_now_was_sent_the_plan_is_left_alone()
     {
         var service = Service();
-        await TickAt(service, 26, 8, 15); // leave now goes out
+        await TickAt(service, 26, 8, 15);
         Assert.Equal(ReminderStage.LeaveNow, Assert.Single(_log.Entries).Stage);
 
         _plans.Result = Delayed(6);
@@ -302,7 +301,7 @@ public partial class ReminderServiceTests
         _plans.ShiftToOccurrence = true;
         var service = Service();
 
-        await TickAt(service, 27, 7, 30); // only the 27th is inside the window
+        await TickAt(service, 27, 7, 30);
 
         var notice = Assert.Single(_notices.Stored);
         Assert.Equal(At(27, 10, 15), notice.OccurrenceStart);

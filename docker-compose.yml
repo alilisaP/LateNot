@@ -15,7 +15,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # One-off graph build: docker compose --profile build run --rm otp-build
   otp-build:
     profiles: ["build"]
     image: opentripplanner/opentripplanner:2.10.0

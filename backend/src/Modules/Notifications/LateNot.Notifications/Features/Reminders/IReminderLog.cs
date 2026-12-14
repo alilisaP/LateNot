@@ -5,7 +5,7 @@ using NodaTime;
 
 namespace LateNot.Notifications.Features.Reminders;
 
-/// <summary>The record of reminders already sent, which keeps sending idempotent across ticks and restarts.</summary>
+/// <summary>Reminders already sent; keeps sending idempotent across ticks and restarts.</summary>
 internal interface IReminderLog
 {
     Task<IReadOnlySet<ReminderStage>> SentStagesAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
@@ -30,7 +30,7 @@ internal sealed class EfReminderLog(NotificationsDbContext db) : IReminderLog
         }
         catch (DbUpdateException)
         {
-            // The unique (owner, event, occurrence, stage) index fired: another tick already recorded it. Nothing to do.
+            // Another tick recorded it first.
             db.Entry(entry).State = EntityState.Detached;
         }
     }

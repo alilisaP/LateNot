@@ -14,10 +14,7 @@ export type FormValues = {
   notes: string
 }
 
-/**
- * What the form is doing: adding an event on a date, or changing one. Changing a repeating event is either the whole series
- * or just one date of it, which becomes its own one-off event.
- */
+/** Adding an event on a date, or changing one: the whole series, or one date of it (which becomes a one-off). */
 export type FormMode =
   | { kind: 'create'; date: string }
   | { kind: 'edit'; event: EventDto; scope: 'series' | 'occurrence'; occurrence: { start: string; end: string } }
@@ -28,7 +25,7 @@ export function initialValues(mode: FormMode): FormValues {
   }
 
   const { event, scope, occurrence } = mode
-  // The series is edited from its first date; one date from that date's own times.
+  // The series is edited from its first date, one date from its own times.
   const start = scope === 'series' ? event.startUtc : occurrence.start
   const end = scope === 'series' ? event.endUtc : occurrence.end
   return {
@@ -68,7 +65,7 @@ export function toInput(v: FormValues, mode: FormMode): EventInput {
     timeZoneId: APP_TIME_ZONE,
     arriveEarlyMinutes: v.arriveEarly,
     notes: v.notes.trim() || null,
-    // One date of a series cannot repeat; everything else keeps or sets its rule.
+    // One date of a series cannot repeat.
     recurrenceRule: mode.kind === 'edit' && mode.scope === 'occurrence' ? null : ruleFor(v.repeat, v.date, existingRule),
   }
 }

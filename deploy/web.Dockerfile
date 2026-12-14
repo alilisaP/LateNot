@@ -1,4 +1,4 @@
-# The phone app (PWA) behind Caddy, which also forwards /api to the API. Build context is the repository root.
+# The PWA behind Caddy, which forwards /api to the API. Build context: the repository root.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./

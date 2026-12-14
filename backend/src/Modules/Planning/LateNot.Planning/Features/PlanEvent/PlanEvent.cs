@@ -18,8 +18,6 @@ public sealed record PlanResponse(
     ChainResponse? Chain = null,
     IReadOnlyList<LeaveResponse>? Options = null);
 
-/// <summary>Present when the journey starts at the previous event instead of the default origin.</summary>
-/// <param name="StayPut">The previous event is at the same place: nothing to travel.</param>
 public sealed record ChainResponse(string PreviousTitle, DateTimeOffset PreviousEndsAt, bool StayPut);
 
 public sealed record PlaceResponse(Guid Id, string Name, double? Latitude = null, double? Longitude = null);

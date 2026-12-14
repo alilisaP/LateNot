@@ -9,7 +9,6 @@ RUN dotnet publish backend/src/LateNot.Api/LateNot.Api.csproj -c Release --no-re
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
-# The base image ships an unprivileged user; the API needs no more.
 USER $APP_UID
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080

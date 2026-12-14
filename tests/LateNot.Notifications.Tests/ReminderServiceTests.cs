@@ -11,7 +11,7 @@ public partial class ReminderServiceTests
 {
     private static Instant At(int day, int h, int m) => ReminderMessagesTests.Local(day, h, m);
 
-    private readonly FakeClock _clock = new(At(25, 20, 1)); // just after the 20:00 evening reminder
+    private readonly FakeClock _clock = new(At(25, 20, 1));
     private readonly FakeSchedule _schedule = new();
     private readonly FakeLeavePlans _plans = new();
     private readonly FakeChannel _channel = new();
@@ -73,7 +73,7 @@ public partial class ReminderServiceTests
         var service = Service();
         await service.RunOnceAsync();
 
-        _clock.Now = At(26, 8, 15); // leave time
+        _clock.Now = At(26, 8, 15);
         await service.RunOnceAsync();
 
         Assert.Equal([ReminderStage.EveningBefore, ReminderStage.LeaveNow], _log.Entries.Select(e => e.Stage));
@@ -136,7 +136,7 @@ public partial class ReminderServiceTests
         _plans.Fail = false;
         _clock.Now += Duration.FromSeconds(30);
 
-        Assert.Equal(1, await service.RunOnceAsync()); // failures are not cached
+        Assert.Equal(1, await service.RunOnceAsync());
     }
 
     [Fact]
@@ -242,12 +242,10 @@ public partial class ReminderServiceTests
     {
         public LeaveInfo? Result { get; set; }
 
-        /// <summary>Set (with <see cref="Result"/> null) to say delays made every journey late.</summary>
         public LeaveInfo? LateResult { get; set; }
         public bool Fail { get; set; }
         public int Calls { get; private set; }
 
-        /// <summary>Moves <see cref="Result"/> to the requested occurrence, as the real planner would plan that date.</summary>
         public bool ShiftToOccurrence { get; set; }
 
         public List<Instant> RequestedOccurrences { get; } = [];

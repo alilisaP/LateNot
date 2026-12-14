@@ -45,19 +45,19 @@ public class TelegramTextTests
         var parts = TelegramText.Split(text, 300);
 
         Assert.All(parts, p => Assert.InRange(p.Length, 1, 300));
-        Assert.All(parts, p => Assert.All(p.Split('\n'), l => Assert.StartsWith("line ", l))); // never mid-line
+        Assert.All(parts, p => Assert.All(p.Split('\n'), l => Assert.StartsWith("line ", l)));
         Assert.Equal(Squash(text), Squash(string.Concat(parts)));
     }
 
     [Fact]
     public void One_endless_line_is_cut_at_spaces_when_there_are_some()
     {
-        var text = string.Join(' ', Enumerable.Repeat("słowo", 200)); // 1199 characters
+        var text = string.Join(' ', Enumerable.Repeat("słowo", 200));
 
         var parts = TelegramText.Split(text, 100);
 
         Assert.All(parts, p => Assert.InRange(p.Length, 1, 100));
-        Assert.All(parts, p => Assert.All(p.Split(' '), w => Assert.Equal("słowo", w))); // no word is broken
+        Assert.All(parts, p => Assert.All(p.Split(' '), w => Assert.Equal("słowo", w)));
     }
 
     [Fact]

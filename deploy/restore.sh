@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Replaces the database with a dump made by backup.sh. Used to recover, and to move to another server.
+# Replaces the database with a dump made by backup.sh (recovery, or moving to another server).
 #   ./deploy/restore.sh backups/latenot-20261208T033000Z.sql.gz [--yes]
-# Stops the API, drops the database, loads the dump into a fresh one and starts the API again (which migrates if the dump is older).
+# Stops the API, recreates the database from the dump and starts the API again.
 set -euo pipefail
 
 main() {

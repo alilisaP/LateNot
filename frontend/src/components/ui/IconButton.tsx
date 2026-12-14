@@ -2,14 +2,14 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'children'> & {
-  /** "honey" is the primary action of a screen, like adding an event. */
+  /** "honey" is a screen's primary action. */
   tone?: 'plain' | 'honey'
-  /** What the button does: read out by screen readers, since there is no text. */
+  /** Read out by screen readers, since there is no text. */
   label: string
   children: ReactNode
 }
 
-/** A round icon button (44 px), like the search and settings buttons in the header. */
+/** A round icon button (44 px). */
 export function IconButton({ label, tone = 'plain', className, type = 'button', children, ...rest }: Props) {
   return (
     <button

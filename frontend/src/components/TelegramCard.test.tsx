@@ -143,7 +143,7 @@ describe('TelegramCard: when linked', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Unlink' }))
     const sheet = screen.getByRole('dialog', { name: 'Unlink Telegram?' })
     expect(within(sheet).getByText(/stop getting reminders/)).toBeInTheDocument()
-    expect(sent('DELETE', '/api/notifications/telegram')).toHaveLength(0) // not yet
+    expect(sent('DELETE', '/api/notifications/telegram')).toHaveLength(0)
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Unlink' }))
 

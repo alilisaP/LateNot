@@ -3,15 +3,12 @@ import type { Day } from '../api/today'
 import { makeDay } from './fixtures'
 
 type Options = {
-  /** The health check answers OK (default), fails with 503, or never answers. */
   health?: boolean | 'hang'
-  /** The body of GET /api/today; null makes it fail with a 500. */
   today?: Day | null
-  /** Called for every request, to count or inspect them. */
   onRequest?: (path: string) => void
 }
 
-/** Replaces fetch with a fake API, so a screen can be tested with exactly the answers it should get. */
+/** Replaces fetch with a fake API. */
 export function stubApi({ health = true, today = makeDay(), onRequest }: Options = {}) {
   const calls: string[] = []
   const fetchMock = vi.fn((input: RequestInfo | URL) => {

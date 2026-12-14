@@ -10,13 +10,12 @@ using NodaTime;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>Reading, changing, deleting and skipping events, through the real API and database.</summary>
 public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateNotApiFactory>
 {
-    // Monday 2026-10-19 08:00 in Warsaw (CEST, UTC+2); the clocks go back on Sunday 2026-10-25.
+    // Monday 2026-10-19 08:00 Warsaw (CEST); the clocks go back on 2026-10-25.
     private static readonly DateTimeOffset FirstMonday = new(2026, 10, 19, 6, 0, 0, TimeSpan.Zero);
 
-    // The next Monday, 08:00 again but in winter time (UTC+1), so one hour later in UTC.
+    // The next Monday at 08:00, now winter time.
     private static readonly DateTimeOffset SecondMonday = new(2026, 10, 26, 7, 0, 0, TimeSpan.Zero);
 
     private HttpClient NewUser() => factory.CreateClientFor(Guid.NewGuid());
@@ -47,11 +46,9 @@ public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateN
 
     private static Task<EventResponse[]> Month(HttpClient client) => List(client, FirstMonday.AddDays(-1), FirstMonday.AddDays(40));
 
-    /// <summary>The UTC form of an occurrence's start, safe in a URL path.</summary>
     private static string Path(Guid id, DateTimeOffset occurrence) =>
         $"/events/{id}/occurrences/{Uri.EscapeDataString(occurrence.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))}";
 
-    // ---- reading
 
     [Fact]
     public async Task An_event_can_be_read_with_all_its_details()
@@ -76,7 +73,6 @@ public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateN
         Assert.Equal(HttpStatusCode.NotFound, (await NewUser().GetAsync($"/events/{created.Id}")).StatusCode);
     }
 
-    // ---- changing the event itself
 
     [Fact]
     public async Task A_one_off_event_can_be_changed()
@@ -173,7 +169,6 @@ public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateN
         Assert.Equal(HttpStatusCode.NotFound, (await owner.PutAsJsonAsync($"/events/{created.Id}", Request(theirPlace.Id))).StatusCode); // someone else's place
     }
 
-    // ---- deleting
 
     [Fact]
     public async Task Deleting_an_event_removes_all_of_it()
@@ -198,7 +193,6 @@ public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateN
         Assert.Single(await Month(owner));
     }
 
-    // ---- just this one: skipping
 
     [Fact]
     public async Task Skipping_one_date_leaves_the_rest_of_the_series()
@@ -247,7 +241,6 @@ public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateN
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/events/{created.Id}")).StatusCode);
     }
 
-    // ---- just this one: changing
 
     [Fact]
     public async Task Changing_just_one_date_skips_it_and_adds_a_one_off_in_its_place()
@@ -309,7 +302,6 @@ public class EditEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateN
         Assert.Equal(4, (await List(client, FirstMonday.AddDays(-1), FirstMonday.AddDays(25))).Length);
     }
 
-    // ---- imported events are read-only here
 
     [Fact]
     public async Task An_event_imported_from_a_calendar_cannot_be_changed_deleted_or_skipped()

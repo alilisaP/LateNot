@@ -11,9 +11,8 @@ using NodaTime;
 namespace LateNot.Schedule.Features.EditEvent;
 
 /// <summary>
-/// Reading, changing and removing events. A series can be changed or removed as a whole, or one date of it at a time
-/// ("just this one"): that date is skipped, and for a change a new one-off event takes its place. Events imported from a
-/// calendar feed are read-only here, because the next sync would undo any change.
+/// Read, change and remove events, as a whole series or one date ("just this one"). Imported events are read-only:
+/// the next sync would undo a change.
 /// </summary>
 internal static class EditEventEndpoints
 {
@@ -23,7 +22,7 @@ internal static class EditEventEndpoints
         app.MapPut("/events/{id:guid}", UpdateSeries);
         app.MapDelete("/events/{id:guid}", Delete);
 
-        // {start} is the start of one occurrence, as returned by GET /events (use the UTC form: 2026-12-08T09:15:00Z).
+        // {start} is an occurrence's UTC start, e.g. 2026-12-08T09:15:00Z.
         app.MapPut("/events/{id:guid}/occurrences/{start}", EditOccurrence);
         app.MapDelete("/events/{id:guid}/occurrences/{start}", SkipOccurrence);
     }
@@ -41,7 +40,6 @@ internal static class EditEventEndpoints
     private static async Task<IResult> Get(Guid id, ScheduleDbContext db, CancellationToken ct) =>
         await Load(db, id, ct) is { } evt ? Results.Ok(EventResponse.From(evt)) : NotFound();
 
-    /// <summary>Changes the event itself: a one-off, or every occurrence of a series.</summary>
     private static async Task<IResult> UpdateSeries(
         Guid id, AddEventRequest request, IValidator<AddEventRequest> validator, ScheduleDbContext db, CancellationToken ct)
     {
@@ -60,7 +58,7 @@ internal static class EditEventEndpoints
         return Results.Ok(EventResponse.From(new EventWithPlace(evt, place)));
     }
 
-    /// <summary>Just this one: the date is skipped in the series, and a new one-off event with the given details takes its place.</summary>
+    /// <summary>Just this one: skips the date and creates a one-off event in its place.</summary>
     private static async Task<IResult> EditOccurrence(
         Guid id, DateTimeOffset start, AddEventRequest request, IValidator<AddEventRequest> validator, ScheduleDbContext db, CancellationToken ct)
     {
@@ -89,7 +87,7 @@ internal static class EditEventEndpoints
             request.Title, place.Id, Instant.FromDateTimeOffset(request.Start), Instant.FromDateTimeOffset(request.End),
             request.TimeZoneId, request.ArriveEarlyMinutes, request.Notes);
         db.Events.Add(replacement);
-        await db.SaveChangesAsync(ct); // one save: the skip and the replacement happen together or not at all
+        await db.SaveChangesAsync(ct);
 
         return Results.Json(EventResponse.From(new EventWithPlace(replacement, place)), statusCode: StatusCodes.Status201Created);
     }
@@ -107,7 +105,7 @@ internal static class EditEventEndpoints
         return Results.NoContent();
     }
 
-    /// <summary>Just this one: the date is skipped. For an event that does not repeat, its only occurrence is the event, so it is deleted.</summary>
+    /// <summary>Just this one: skips the date; a one-off is deleted.</summary>
     private static async Task<IResult> SkipOccurrence(Guid id, DateTimeOffset start, ScheduleDbContext db, CancellationToken ct)
     {
         if (await Load(db, id, ct) is not { } evt) return NotFound();

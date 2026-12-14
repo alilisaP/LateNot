@@ -1,6 +1,6 @@
 namespace LateNot.Live.Features.Polling;
 
-/// <summary>Downloads a feed's raw bytes. Throws <see cref="HttpRequestException"/> or <see cref="TaskCanceledException"/> (timeout) on failure.</summary>
+/// <summary>Downloads a feed's raw bytes; throws on failure or timeout.</summary>
 public interface IFeedFetcher
 {
     Task<byte[]> FetchAsync(Uri url, CancellationToken ct = default);

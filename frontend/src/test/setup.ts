@@ -4,7 +4,7 @@ import { afterEach } from 'vitest'
 
 afterEach(() => cleanup())
 
-// jsdom does not implement the modal <dialog> methods; this gives it the part of the behaviour the sheet relies on.
+// jsdom lacks the modal <dialog> methods; this adds what the sheet needs.
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
   this.setAttribute('open', '')
 }

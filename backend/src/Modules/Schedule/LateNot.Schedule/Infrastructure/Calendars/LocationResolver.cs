@@ -10,14 +10,12 @@ internal abstract record LocationResult
 {
     public sealed record Found(Place Place) : LocationResult;
 
-    /// <summary>The address is unknown to the geocoder, or the service is failing.</summary>
     public sealed record Unresolved : LocationResult;
 
-    /// <summary>This run has used up its lookups; try again next run.</summary>
     public sealed record Deferred : LocationResult;
 }
 
-/// <summary>Finds or creates the <see cref="Place"/> for a calendar event's free-text location.</summary>
+/// <summary>Finds or creates the place for an event's free-text location.</summary>
 internal sealed partial class LocationResolver
 {
     private readonly ScheduleDbContext db;
@@ -52,13 +50,13 @@ internal sealed partial class LocationResolver
         {
             _places ??= await owner.db.Places.ToListAsync(ct);
 
-            // A place the user already has, by its name or by the address it was imported with.
+            // An existing place with that name or address.
             var known = _places.FirstOrDefault(p =>
                 string.Equals(p.Name, text, StringComparison.OrdinalIgnoreCase)
                 || p.Address is not null && string.Equals(p.Address, text, StringComparison.OrdinalIgnoreCase));
             if (known is not null) return new LocationResult.Found(known);
 
-            // "52.2297, 21.0122" needs no lookup.
+            // Written coordinates need no lookup.
             if (Coordinates().Match(text) is { Success: true } m
                 && double.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, out var lat)
                 && double.TryParse(m.Groups[2].Value, CultureInfo.InvariantCulture, out var lon)
@@ -97,7 +95,7 @@ internal sealed partial class LocationResolver
         }
     }
 
-    /// <summary>The full text first, then without the leading venue name ("Warsaw IT School, Twarda 18, ..." → "Twarda 18, ...").</summary>
+    /// <summary>The full text first, then without the leading venue name.</summary>
     internal static IEnumerable<string> Candidates(string text)
     {
         yield return text;

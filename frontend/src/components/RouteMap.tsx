@@ -6,7 +6,7 @@ import { collapseAttribution, MAP_STYLE, WARSAW } from '../lib/mapSetup'
 import { boundsOf, lineCollection, type LegLine, type StopMarker } from '../lib/route'
 import type { LngLat } from '../lib/polyline'
 
-// Room around the journey; more below, where the attribution button sits.
+// Room around the journey; more below, for the attribution button.
 const FIT = { padding: { top: 56, right: 48, bottom: 72, left: 48 }, maxZoom: 16 }
 
 type Props = {
@@ -17,7 +17,7 @@ type Props = {
   className?: string
 }
 
-/** The journey drawn on a map: the legs in their colours (walking dashed), where you board, where you start and where you end up. */
+/** The journey on a map: legs in their colours (walking dashed), boarding stops, start and destination. */
 export function RouteMap({ lines, stops, origin, destination, className }: Props) {
   const mapRef = useRef<MapRef>(null)
   const [failed, setFailed] = useState(false)
@@ -29,7 +29,7 @@ export function RouteMap({ lines, stops, origin, destination, className }: Props
   )
   const boundsKey = bounds ? bounds.flat().join(',') : ''
 
-  // Show the whole journey at first, and again when it changes (another trip, or the plan moved).
+  // Fit the whole journey at first and when it changes.
   useEffect(() => {
     if (bounds) mapRef.current?.fitBounds(bounds, { ...FIT, duration: 0 })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- boundsKey stands for the bounds' values
@@ -41,7 +41,7 @@ export function RouteMap({ lines, stops, origin, destination, className }: Props
         ref={mapRef}
         mapStyle={MAP_STYLE}
         initialViewState={bounds ? { bounds, fitBoundsOptions: FIT } : WARSAW}
-        // One finger scrolls the page past the map; two fingers move it.
+        // One finger scrolls the page, two move the map.
         cooperativeGestures
         attributionControl={{ compact: true }}
         onError={() => setFailed(true)}
@@ -73,7 +73,7 @@ export function RouteMap({ lines, stops, origin, destination, className }: Props
           const color = lines.find((l) => l.mode === s.mode)?.color
           return (
             <Marker key={`${s.kind}-${s.name}-${s.position.join(',')}`} longitude={s.position[0]} latitude={s.position[1]} anchor="center">
-              {/* Get on: a ring. Get off: a filled dot, so the two are told apart at a glance. */}
+              {/* Boarding: a ring. Getting off: a filled dot. */}
               <span
                 title={`${s.kind === 'board' ? 'Get on' : 'Get off'}: ${s.name}`}
                 className="block size-4 rounded-full border-[3px]"

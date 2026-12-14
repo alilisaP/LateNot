@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router'
 import { TabBar } from './TabBar'
 
-/** The phone-sized column every screen lives in (centred on a big screen), with the tab bar floating over its bottom. */
+/** The phone-sized column every screen lives in, with the tab bar floating over its bottom. */
 export function AppShell() {
   return (
     <>

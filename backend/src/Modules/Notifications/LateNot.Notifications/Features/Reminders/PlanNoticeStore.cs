@@ -5,10 +5,8 @@ using NodaTime;
 
 namespace LateNot.Notifications.Features.Reminders;
 
-/// <summary>Where the "last told" plan of each occurrence is kept.</summary>
 internal interface IPlanNoticeStore
 {
-    /// <summary>The stored notice for an occurrence, tracked so changes to it are saved by <see cref="SaveAsync"/>.</summary>
     Task<PlanNotice?> GetAsync(Guid eventId, Instant occurrenceStart, CancellationToken ct = default);
 
     void Add(PlanNotice notice);
@@ -31,8 +29,7 @@ internal sealed class EfPlanNoticeStore(NotificationsDbContext db) : IPlanNotice
         }
         catch (DbUpdateException)
         {
-            // The unique (owner, event, occurrence) index fired: another tick created it first. Forget our copy;
-            // the next tick reads the stored one.
+            // Another tick created it first; the next tick reads the stored one.
             foreach (var entry in db.ChangeTracker.Entries<PlanNotice>().Where(e => e.State == EntityState.Added).ToList())
                 entry.State = EntityState.Detached;
         }

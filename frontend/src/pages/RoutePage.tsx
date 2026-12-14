@@ -33,10 +33,10 @@ import {
 import { formatTime, inText, minutesBetween } from '../lib/time'
 import { useNow } from '../lib/useNow'
 
-// The map library is large and only this screen needs it: it is fetched when the screen is first opened.
+// Large library, fetched when this screen first opens.
 const RouteMap = lazy(() => import('../components/RouteMap').then((m) => ({ default: m.RouteMap })))
 
-/** Take me there: the best journey for one event, drawn on a map. Without an event in the address, the next one coming up. */
+/** The best journey for one event on a map; without an event in the address, the next one. */
 export function RoutePage() {
   const [params] = useSearchParams()
   const eventId = params.get('event')
@@ -62,7 +62,7 @@ function Problem({ title, children, action }: { title: string; children: React.R
   )
 }
 
-/** "The next event": the first one still to come today, or else tomorrow's first. */
+/** The first event still to come today, else tomorrow's first. */
 function NextEventRoute() {
   const today = useToday()
   const nextToday = today.data?.events.find((e) => e.state === 'upcoming')
@@ -159,7 +159,7 @@ function RouteProblem({ error, onRetry }: { error: unknown; onRetry: () => void 
 
 function PlanView({ plan, now }: { plan: RoutePlanDto; now: Date }) {
   const options = useMemo(() => sortedOptions(journeyOptions(plan)), [plan])
-  // The chosen journey is remembered by what it is, not by its place in the list, so a refresh does not jump to another one.
+  // Remembered by what it is, not by list position, so a refresh does not jump.
   const [chosenKey, setChosenKey] = useState<string | null>(null)
   const leave = options.find((o) => optionKey(o) === chosenKey) ?? options[0] ?? null
   const lines = useMemo(() => legLines(leave?.legs ?? []), [leave])
@@ -205,7 +205,7 @@ function PlanView({ plan, now }: { plan: RoutePlanDto; now: Date }) {
   )
 }
 
-/** The journeys that get you there in time, like route choices in a maps app: tap one to see it on the map and in the steps. */
+/** The journeys that arrive in time: tap one to see it on the map and in the steps. */
 function Options({ options, chosen, onChoose }: { options: RouteLeaveDto[]; chosen: RouteLeaveDto; onChoose: (o: RouteLeaveDto) => void }) {
   const badges = optionBadges(options)
   return (

@@ -26,8 +26,7 @@ public static class LiveModule
         services.AddSingleton<ILiveDelays, LiveDelays>();
         services.AddSingleton<ILiveAlerts, LiveAlerts>();
 
-        // Retries, circuit breaker and timeouts come from the standard resilience handler (Polly). The poll interval is
-        // 15 s, so keep the whole attempt inside it.
+        // Standard resilience handler (Polly); keep the whole attempt within the 15 s poll interval.
         services.AddHttpClient<IFeedFetcher, HttpFeedFetcher>(http =>
             {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("LateNot/0.1");

@@ -70,6 +70,6 @@ describe('navigation', () => {
     renderApp(<App />, { route: '/settings' })
 
     const bar = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(bar).getAllByRole('link')).toHaveLength(5) // four tabs and the centre button
+    expect(within(bar).getAllByRole('link')).toHaveLength(5)
   })
 })

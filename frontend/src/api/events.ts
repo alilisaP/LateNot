@@ -4,7 +4,7 @@ import { toUtcZ } from '../lib/zoned'
 import { apiFetch } from './client'
 import { todayQueryKey, type Day } from './today'
 
-/** An event as the API describes it. For one date of a series (from the list) the times are that date's; from GET /events/{id} they are the first occurrence's. */
+/** An event; for one date of a series the times are that date's, from GET /events/{id} the first occurrence's. */
 export type EventDto = {
   id: string
   title: string
@@ -16,11 +16,11 @@ export type EventDto = {
   arriveEarlyMinutes: number
   notes: string | null
   recurrenceRule: string | null
-  /** Set for events that come from a linked calendar: they are read-only here. */
+  /** Set for events from a linked calendar: read-only here. */
   sourceId: string | null
 }
 
-/** What is sent to create or change an event. Times are ISO text with an offset. */
+/** Sent to create or change an event; times are ISO text with an offset. */
 export type EventInput = {
   title: string
   placeId: string
@@ -32,7 +32,6 @@ export type EventInput = {
   recurrenceRule: string | null
 }
 
-/** One entry per date, for the month grid's dots. */
 export function useMonthEvents(month: string) {
   return useQuery({
     queryKey: ['events', 'month', month],
@@ -43,7 +42,7 @@ export function useMonthEvents(month: string) {
   })
 }
 
-/** A day's events with when to leave for each (the same view as Today, for any date). */
+/** A day's events with when to leave for each. */
 export function useDay(date: string, enabled = true) {
   return useQuery({
     queryKey: ['day', date],
@@ -63,7 +62,7 @@ export function useEvent(id: string | null) {
   })
 }
 
-/** After any change, everything that shows events is out of date. */
+/** After any change, everything that shows events is stale. */
 function useRefreshSchedule() {
   const client = useQueryClient()
   return () =>
@@ -84,7 +83,7 @@ export function useCreateEvent() {
   })
 }
 
-/** Change the event itself: a one-off, or every date of a series. */
+/** Changes a one-off or every date of a series. */
 export function useUpdateEvent() {
   const refresh = useRefreshSchedule()
   return useMutation({
@@ -94,7 +93,7 @@ export function useUpdateEvent() {
   })
 }
 
-/** Just this one: the date is skipped in the series and a one-off event with these details takes its place. */
+/** Just this one: skips the date and creates a one-off event in its place. */
 export function useEditOccurrence() {
   const refresh = useRefreshSchedule()
   return useMutation({
@@ -112,7 +111,7 @@ export function useDeleteEvent() {
   })
 }
 
-/** Just this one: skip a single date of a series (for an event that does not repeat this deletes it). */
+/** Just this one: skips a date (deletes a one-off). */
 export function useSkipOccurrence() {
   const refresh = useRefreshSchedule()
   return useMutation({

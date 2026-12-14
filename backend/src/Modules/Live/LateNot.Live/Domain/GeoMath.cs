@@ -4,7 +4,7 @@ public static class GeoMath
 {
     private const double EarthRadiusMeters = 6_371_000;
 
-    /// <summary>Great-circle distance in metres (haversine); plenty accurate at city scale.</summary>
+    /// <summary>Great-circle distance in metres (haversine).</summary>
     public static double DistanceMeters(double lat1, double lon1, double lat2, double lon2)
     {
         var dLat = ToRadians(lat2 - lat1);

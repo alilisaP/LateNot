@@ -1,6 +1,6 @@
 import { Bus, Footprints, Train, TrainFront, TramFront } from 'lucide-react'
 
-/** The icon for one leg of a journey, by the planner's mode name. */
+/** The icon for one leg, by the planner's mode name. */
 export function ModeIcon({ mode, className }: { mode: string; className?: string }) {
   switch (mode) {
     case 'Tram':

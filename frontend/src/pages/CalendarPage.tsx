@@ -34,13 +34,13 @@ export function CalendarPage() {
 
   function goToMonth(target: string) {
     setMonth(target)
-    // Land on today when going to the current month, otherwise on the 1st.
+    // Land on today in the current month, else on the 1st.
     setSelected(target === monthOf(today) ? today : firstOf(target))
   }
 
   function select(date: string) {
     setSelected(date)
-    setMonth(monthOf(date)) // a day from the next or previous month brings its month along
+    setMonth(monthOf(date))
   }
 
   function edit(event: EventDto, scope: 'series' | 'occurrence', occurrence: { start: string; end: string }) {

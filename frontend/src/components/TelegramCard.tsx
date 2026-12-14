@@ -9,11 +9,7 @@ import { ButtonAnchor } from './ui/ButtonAnchor'
 import { Card } from './ui/Card'
 import { StatusPill } from './ui/StatusPill'
 
-/**
- * Reminders arrive through a Telegram bot. This links the chat: a code is issued, the user opens the bot (one tap with the link,
- * or by sending the code) and the card notices when it worked.
- * @param pollMs How often to check while waiting for the link to complete; for tests.
- */
+/** Links the Telegram chat: issues a code, then notices when the bot received it. @param pollMs How often to check meanwhile. */
 export function TelegramCard({ pollMs = 3000 }: { pollMs?: number }) {
   const [code, setCode] = useState<LinkCode | null>(null)
   const [error, setError] = useState<string | null>(null)

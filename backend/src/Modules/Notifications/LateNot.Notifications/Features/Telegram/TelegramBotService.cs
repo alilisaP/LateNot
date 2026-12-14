@@ -6,7 +6,7 @@ using Telegram.Bot.Types.Enums;
 
 namespace LateNot.Notifications.Features.Telegram;
 
-/// <summary>Long polling (no public URL needed in development): fetch updates, hand each message to <see cref="BotCommandHandler"/>.</summary>
+/// <summary>Long polling: fetches updates and hands each message to <see cref="BotCommandHandler"/>.</summary>
 internal sealed class TelegramBotService(
     ITelegramBotClient bot, IServiceScopeFactory scopes, ILogger<TelegramBotService> logger) : BackgroundService
 {
@@ -14,7 +14,7 @@ internal sealed class TelegramBotService(
     {
         try
         {
-            // Long polling and webhooks are mutually exclusive.
+            // Long polling and webhooks exclude each other.
             await bot.DeleteWebhook(cancellationToken: stoppingToken);
             var me = await bot.GetMe(stoppingToken);
             logger.LogInformation("Telegram bot @{Username} is polling for updates", me.Username);
@@ -64,7 +64,7 @@ internal sealed class TelegramBotService(
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
-            logger.LogError(e, "Failed to handle a Telegram message"); // never log the message text: it may be a link code
+            logger.LogError(e, "Failed to handle a Telegram message");
         }
     }
 
@@ -78,7 +78,7 @@ internal sealed class TelegramBotService(
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
-            logger.LogError(e, "Failed to handle a shared location"); // never log the coordinates
+            logger.LogError(e, "Failed to handle a shared location");
         }
     }
 }

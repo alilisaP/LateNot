@@ -6,10 +6,7 @@ using NodaTime;
 
 namespace LateNot.Notifications.Features.Reminders;
 
-/// <summary>
-/// One tick of the reminder logic: for upcoming events, send the staged reminders that are due, and, shortly before leaving,
-/// compare the live plan with the one the user was last told and send a "changed plan" message when it matters.
-/// </summary>
+/// <summary>One tick: send due staged reminders and, shortly before leaving, a "changed plan" message when it matters.</summary>
 internal sealed class ReminderService(
     IScheduleReader schedule,
     ILeavePlanProvider leavePlans,
@@ -21,7 +18,7 @@ internal sealed class ReminderService(
     IClock clock,
     ILogger<ReminderService> logger)
 {
-    /// <summary>The evening-before reminder can be more than a day ahead of the event, so look further out than that.</summary>
+    /// <summary>The evening-before reminder can be over a day ahead, so look further out.</summary>
     public static readonly Duration Horizon = Duration.FromHours(36);
 
     public async Task<int> RunOnceAsync(CancellationToken ct = default)
@@ -30,7 +27,6 @@ internal sealed class ReminderService(
         var now = clock.GetCurrentInstant();
         var sentCount = 0;
 
-        // One entry per occurrence, so each date of a recurring event is handled on its own.
         foreach (var evt in await schedule.GetEventsStartingBetweenAsync(now, now + Horizon, ct))
         {
             var status = await GetStatusAsync(evt, now, ct);
@@ -41,7 +37,7 @@ internal sealed class ReminderService(
                 var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(info.TimeZoneId) ?? DateTimeZone.Utc;
                 var reminders = ReminderSchedule.Build(info.LeaveAt, info.EventStart, zone, rules, includeGetReady: info.Chain is null);
 
-                // Cheap pre-check so most ticks never touch the database.
+                // Cheap pre-check so most ticks skip the database.
                 if (reminders.Any(r => r.DueAt <= now && now - r.DueAt <= rules.Grace))
                 {
                     alreadySent = await log.SentStagesAsync(evt.Id, evt.StartUtc, ct);
@@ -59,17 +55,13 @@ internal sealed class ReminderService(
 
             sentCount += await WatchAsync(evt, status, alreadySent, now, ct);
 
-            // Service alerts about the lines this journey uses (detours, stop closures); each is announced once.
             if ((status.OnTime ?? status.Late) is { } plan && await alertNotifier.NotifyAsync(evt, plan, now, ct)) sentCount++;
         }
 
         return sentCount;
     }
 
-    /// <summary>
-    /// Re-planning: tell the user when the plan they were last told is no longer the plan. The baseline is whatever the last
-    /// staged reminder or change message said; the first sighting inside the window sets it silently, as there is nothing to correct yet.
-    /// </summary>
+    /// <summary>Tells the user when the plan they were last told no longer holds. The first sighting inside the window sets the baseline silently.</summary>
     private async Task<int> WatchAsync(
         EventForPlanning evt, PlanStatus status, IReadOnlySet<ReminderStage>? alreadySent, Instant now, CancellationToken ct)
     {
@@ -78,7 +70,7 @@ internal sealed class ReminderService(
         if (current.LeaveAt - now > rules.Window || now >= evt.StartUtc) return 0;
 
         var notice = await notices.GetAsync(evt.Id, evt.StartUtc, ct);
-        // Nothing was ever said about this occurrence. Unless it is already hopeless (then the user must hear it), just note the plan.
+        // No baseline yet: just note the plan, unless it is already hopeless.
         var previous = notice?.Snapshot ?? (current.Late ? current with { Late = false, Signature = "" } : null);
         if (previous is null)
         {
@@ -89,7 +81,7 @@ internal sealed class ReminderService(
 
         if (PlanChangeDetector.Detect(previous, current, notice?.History ?? ChangeHistory.None, now, rules) is not { } change) return 0;
 
-        // Once "leave now" went out the user is on the way; a new route can no longer be acted on, so stay quiet.
+        // After "leave now" the user is on the way: stay quiet.
         alreadySent ??= await log.SentStagesAsync(evt.Id, evt.StartUtc, ct);
         if (alreadySent.Contains(ReminderStage.LeaveNow)) return 0;
 
@@ -107,7 +99,6 @@ internal sealed class ReminderService(
         return 1;
     }
 
-    /// <summary>Records what the user has just been told as the baseline for later comparisons.</summary>
     private async Task RememberAsync(EventForPlanning evt, PlanSnapshot told, Instant now, CancellationToken ct)
     {
         var notice = await notices.GetAsync(evt.Id, evt.StartUtc, ct);

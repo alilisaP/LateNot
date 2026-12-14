@@ -5,8 +5,8 @@ import { formatTime } from '../lib/time'
 import { PlanIcon } from './PlanIcon'
 import { StatusPill } from './ui/StatusPill'
 
-/** One event in a list: its time and title, when to leave and what to take, and the status of the plan. */
-/** @param onSelect When given, the whole row is a button that opens the event. */
+/** One event in a list: time, title, when to leave, what to take and the plan's status. */
+/** @param onSelect When given, the whole row is a button. */
 export function EventRow({ event, onSelect }: { event: DayEvent; onSelect?: (event: DayEvent) => void }) {
   const { plan, state } = event
   const rides = plan ? rideSummary(plan.rides) : ''

@@ -33,7 +33,7 @@ function TabLink({ to, label, icon: Icon, end }: Tab) {
   )
 }
 
-/** The floating pill at the bottom: four tabs, and the round "take me there" button standing out of the middle. */
+/** The floating pill with four tabs and the round "take me there" button in the middle. */
 export function TabBar() {
   return (
     <nav

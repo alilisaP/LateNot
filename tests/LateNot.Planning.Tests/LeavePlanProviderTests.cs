@@ -52,7 +52,7 @@ public class LeavePlanProviderTests
         var info = await Provider(Tram33()).GetLeaveInfoAsync(FakeSchedule.EventId, Start);
 
         Assert.Equal("Warsaw IT School", info!.Steps[^1].To);
-        Assert.Equal("Stawki", info.Steps[0].To); // real stops keep their own names
+        Assert.Equal("Stawki", info.Steps[0].To);
     }
 
     [Fact]

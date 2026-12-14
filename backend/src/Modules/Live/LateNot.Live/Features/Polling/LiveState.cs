@@ -13,16 +13,13 @@ public sealed record AlertsView(Instant FeedTime, Instant FetchedAt, IReadOnlyLi
     public static readonly AlertsView Empty = new(Instant.FromUnixTimeSeconds(0), Instant.FromUnixTimeSeconds(0), []);
 }
 
-/// <summary>How the last attempts to read one feed went. <see cref="LastSuccess"/> is null until the first success.</summary>
+/// <summary>How the last attempts to read one feed went.</summary>
 public sealed record FeedHealth(Instant? LastAttempt, Instant? LastSuccess, string? LastError, int ConsecutiveFailures)
 {
     public static readonly FeedHealth None = new(null, null, null, 0);
 }
 
-/// <summary>
-/// The latest cleaned live data, in memory (a database would only add latency; it is rebuilt within seconds after a restart).
-/// The poller writes, everything else reads; each view is replaced as a whole, so readers never see a half-updated one.
-/// </summary>
+/// <summary>The latest cleaned live data, in memory. The poller writes; each view is replaced whole.</summary>
 public sealed class LiveState
 {
     private readonly object _gate = new();
@@ -54,7 +51,7 @@ public sealed class LiveState
         }
     }
 
-    /// <summary>A failed poll keeps the last good data (it ages visibly through <see cref="FeedHealth"/>) and counts the failure.</summary>
+    /// <summary>A failed poll keeps the last good data and counts the failure.</summary>
     public void RecordPositionsFailure(string error, Instant now)
     {
         lock (_gate) _positionsHealth = Failed(_positionsHealth, error, now);

@@ -11,10 +11,8 @@ namespace LateNot.Schedule.Features.Calendars;
 
 public sealed record LinkCalendarRequest(string Name, string Url, string? TimeZoneId = null);
 
-/// <param name="Source">Only the website the calendar lives on: the full address is a secret and is never returned.</param>
-/// <param name="EventCount">Events currently imported from this calendar.</param>
-/// <param name="UnresolvedLocations">Locations that could not be found on the map. Their events are not imported; rename the location in the calendar, or add a place with that exact name.</param>
-/// <param name="Report">What the sync that was just run did; absent when listing.</param>
+/// <param name="Source">Only the host: the full address is a secret.</param>
+/// <param name="UnresolvedLocations">Locations not found on the map; their events are not imported.</param>
 public sealed record CalendarResponse(
     Guid Id,
     string Name,
@@ -64,7 +62,6 @@ internal static class CalendarEndpoints
         }
         catch (Exception e) when (e is CalendarFetchException or InvalidCalendarException)
         {
-            // Do not keep a link that does not work.
             db.CalendarSources.Remove(source);
             await db.SaveChangesAsync(ct);
             return Results.Problem(title: "The calendar could not be read.", detail: e.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
@@ -102,7 +99,7 @@ internal static class CalendarEndpoints
         }
     }
 
-    /// <summary>Unlinks a calendar. Its imported events are deleted unless <paramref name="keepEvents"/> is true.</summary>
+    /// <summary>Unlinks a calendar; its imported events are deleted unless keepEvents.</summary>
     private static async Task<IResult> Unlink(Guid id, bool? keepEvents, ScheduleDbContext db, CancellationToken ct)
     {
         var source = await db.CalendarSources.FirstOrDefaultAsync(s => s.Id == id, ct);

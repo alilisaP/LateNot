@@ -16,7 +16,6 @@ using PlaceResponse = LateNot.Schedule.Features.PlaceResponse;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>GET /today and /days/{date}: the day at a glance, through the real API and database, with OpenTripPlanner faked.</summary>
 public class TodayApiTests : IClassFixture<LateNotApiFactory>
 {
     private static readonly DateTimeZone Warsaw = DateTimeZoneProviders.Tzdb["Europe/Warsaw"];
@@ -40,7 +39,7 @@ public class TodayApiTests : IClassFixture<LateNotApiFactory>
         return client;
     }
 
-    /// <summary>A day a few days ahead, so its events are still to come whatever time the test runs.</summary>
+    /// <summary>A day a few days ahead, so its events are still upcoming.</summary>
     private static LocalDate FutureDay(int daysAhead = 3) => SystemClock.Instance.GetCurrentInstant().InZone(Warsaw).Date.PlusDays(daysAhead);
 
     private static DateTimeOffset At(LocalDate day, int hour, int minute = 0) =>
@@ -61,7 +60,7 @@ public class TodayApiTests : IClassFixture<LateNotApiFactory>
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
-    /// <summary>Walk 60..50 min before the event, bus 160 for 25 min: arrives well before the 10-minute-early deadline.</summary>
+    /// <summary>Walk 60..50 min before the event, bus 160 for 25 min.</summary>
     private static Itinerary BusBefore(DateTimeOffset eventStart)
     {
         var board = Instant.FromDateTimeOffset(eventStart) - Duration.FromMinutes(50);

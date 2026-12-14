@@ -20,7 +20,7 @@ public class ScheduleDbContext(DbContextOptions<ScheduleDbContext> options, ICur
         modelBuilder.HasPostgresExtension("postgis");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ScheduleDbContext).Assembly);
 
-        // Evaluated per context instance, so each request/job only sees its own user's rows.
+        // Evaluated per context instance: each request sees only its own user's rows.
         modelBuilder.Entity<Place>().HasQueryFilter(p => p.OwnerId == currentUser.UserId);
         modelBuilder.Entity<Event>().HasQueryFilter(e => e.OwnerId == currentUser.UserId);
         modelBuilder.Entity<CalendarSource>().HasQueryFilter(s => s.OwnerId == currentUser.UserId);

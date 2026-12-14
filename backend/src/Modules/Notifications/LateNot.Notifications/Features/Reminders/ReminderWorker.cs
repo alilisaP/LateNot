@@ -4,10 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LateNot.Notifications.Features.Reminders;
 
-/// <summary>
-/// Runs <see cref="ReminderService"/> on a fixed interval. Single-user: each tick runs as the one configured user
-/// (<c>ICurrentUser</c> in the new scope). Multi-user would loop over owners here.
-/// </summary>
+/// <summary>Runs <see cref="ReminderService"/> on an interval, as the one configured user.</summary>
 internal sealed class ReminderWorker(IServiceScopeFactory scopes, ILogger<ReminderWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);

@@ -6,10 +6,9 @@ using VehiclePosition = LateNot.Live.Domain.VehiclePosition;
 
 namespace LateNot.Live.Infrastructure.Feeds;
 
-/// <summary>Turns raw GTFS-Realtime protobuf into our own types. Pure: no I/O, so it is tested on recorded snapshots.</summary>
+/// <summary>Turns GTFS-Realtime protobuf into our own types. Pure: no I/O.</summary>
 public static class GtfsRealtimeParser
 {
-    /// <exception cref="InvalidFeedException">The bytes are not a GTFS-Realtime feed.</exception>
     public static PositionsSnapshot ParsePositions(ReadOnlySpan<byte> bytes)
     {
         var feed = Read(bytes);
@@ -29,14 +28,13 @@ public static class GtfsRealtimeParser
                 Blank(v.Vehicle?.Label),
                 v.Position.Latitude,
                 v.Position.Longitude,
-                // A vehicle without its own timestamp is taken to be as fresh as the feed.
+                // A vehicle without its own timestamp is as fresh as the feed.
                 v.HasTimestamp ? Instant.FromUnixTimeSeconds((long)v.Timestamp) : FeedTime(feed),
                 v.Position.HasBearing ? v.Position.Bearing : null));
         }
         return new PositionsSnapshot(FeedTime(feed), positions);
     }
 
-    /// <exception cref="InvalidFeedException">The bytes are not a GTFS-Realtime feed.</exception>
     public static AlertsSnapshot ParseAlerts(ReadOnlySpan<byte> bytes)
     {
         var feed = Read(bytes);
@@ -60,7 +58,7 @@ public static class GtfsRealtimeParser
         return new AlertsSnapshot(FeedTime(feed), alerts);
     }
 
-    /// <summary>The newer <c>impact_period</c> when the feed uses it, otherwise the deprecated <c>active_period</c> (still common).</summary>
+    /// <summary>The newer <c>impact_period</c> when present, else the deprecated <c>active_period</c>.</summary>
     private static List<AlertPeriod> Periods(Alert alert)
     {
 #pragma warning disable CS0612 // active_period is deprecated in the spec, but feeds in the wild still send it
@@ -99,7 +97,7 @@ public static class GtfsRealtimeParser
         _ => AlertEffect.Unknown,
     };
 
-    /// <summary>Prefers Polish (this is a Warsaw feed), then whatever comes first.</summary>
+    /// <summary>Prefers Polish, then the first available.</summary>
     private static string? Text(TranslatedString? text)
     {
         if (text is null || text.Translation.Count == 0) return null;

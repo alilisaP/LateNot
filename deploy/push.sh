@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Sends this working copy to the server and rebuilds what changed. Needs no git remote.
-#   ./deploy/push.sh user@host              (host can be the machine's Tailscale name)
-#   ./deploy/push.sh user@host --sync-only  (first time only: copies the files, before Docker is installed on the server)
-# Never copied or deleted on the server: .env, otp/data (the timetable graph), backups.
+# Copies this working copy to the server and rebuilds what changed.
+#   ./deploy/push.sh user@host
+#   ./deploy/push.sh user@host --sync-only  (first time: copy files before Docker is installed)
+# Never touched on the server: .env, otp/data, backups.
 set -euo pipefail
 
 main() {

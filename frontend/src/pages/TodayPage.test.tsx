@@ -6,7 +6,7 @@ import { stubApi } from '../test/api'
 import { makeDay, makeEvent, makePlan, NOW } from '../test/fixtures'
 import { renderApp } from '../test/render'
 
-// Only the clock is faked (08:52 in Warsaw): timers and promises stay real, so loading behaves as it does in the app.
+// Only the clock is faked (08:52 Warsaw).
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(NOW))

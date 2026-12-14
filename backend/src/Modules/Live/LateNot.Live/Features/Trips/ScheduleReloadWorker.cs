@@ -7,7 +7,7 @@ using NodaTime;
 
 namespace LateNot.Live.Features.Trips;
 
-/// <summary>Loads the static timetables for yesterday, today and tomorrow, and again when the file changes or the day rolls over.</summary>
+/// <summary>Loads yesterday's, today's and tomorrow's timetables, again when the file changes or the day rolls over.</summary>
 internal sealed class ScheduleReloadWorker(
     ScheduleIndexHolder holder,
     IClock clock,
@@ -24,7 +24,7 @@ internal sealed class ScheduleReloadWorker(
             {
                 try
                 {
-                    // Reading hundreds of MB is CPU work: keep it off the request threads.
+                    // CPU-bound: keep it off the request threads.
                     await Task.Run(CheckOnce, ct);
                 }
                 catch (Exception e) when (!ct.IsCancellationRequested)
@@ -37,7 +37,6 @@ internal sealed class ScheduleReloadWorker(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Shutting down.
         }
     }
 
@@ -45,7 +44,7 @@ internal sealed class ScheduleReloadWorker(
     {
         var zone = DateTimeZoneProviders.Tzdb[options.Value.TimeZoneId];
         var today = clock.GetCurrentInstant().InZone(zone).Date;
-        // Yesterday matters because night trips run past midnight under yesterday's service date.
+        // Yesterday: night trips run past midnight under yesterday's service date.
         IReadOnlyList<LocalDate> wanted = [today.PlusDays(-1), today, today.PlusDays(1)];
 
         var path = GtfsPathResolver.Resolve(options.Value.GtfsPath, environment.ContentRootPath, AppContext.BaseDirectory);
@@ -73,7 +72,7 @@ internal static class GtfsPathResolver
 {
     private const string DefaultRelativePath = "otp/data/warsaw-gtfs.zip";
 
-    /// <summary>The configured path, else the file OpenTripPlanner is built from, found by walking up from the app's folders.</summary>
+    /// <summary>The configured path, else the OTP data file, found by walking up from the app's folders.</summary>
     public static string? Resolve(string? configured, params string[] startDirectories)
     {
         if (!string.IsNullOrWhiteSpace(configured)) return File.Exists(configured) ? configured : null;

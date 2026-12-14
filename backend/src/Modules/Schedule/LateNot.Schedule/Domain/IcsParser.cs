@@ -7,10 +7,9 @@ using Duration = NodaTime.Duration;
 
 namespace LateNot.Schedule.Domain;
 
-/// <summary>One timed event from an iCalendar feed, ready to become an <see cref="Event"/>.</summary>
-/// <param name="ExternalId">Stable id within the feed: the UID, plus the original start for a moved occurrence of a series.</param>
-/// <param name="TimeZoneId">IANA zone to present the event in (and to evaluate its recurrence in).</param>
-/// <param name="ExcludedStarts">Occurrences of a series that were cancelled (EXDATE) or moved elsewhere (RECURRENCE-ID).</param>
+/// <summary>One timed event from an iCalendar feed.</summary>
+/// <param name="ExternalId">The UID, plus the original start for a moved occurrence.</param>
+/// <param name="ExcludedStarts">Occurrences cancelled (EXDATE) or moved (RECURRENCE-ID).</param>
 public sealed record CalendarEntry(
     string ExternalId,
     string Title,
@@ -26,10 +25,8 @@ public sealed record ParsedCalendar(IReadOnlyList<CalendarEntry> Entries, int Al
 public sealed class InvalidCalendarException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>
-/// Reads an iCalendar (.ics) feed. All-day and cancelled events are left out (there is no time to arrive by).
-/// A moved occurrence of a recurring event (RECURRENCE-ID) becomes its own entry and its original slot is excluded
-/// from the series, so the series keeps working with the model's one-rule-per-event shape.
-/// Times given in UTC or without a zone are shown in <c>defaultZoneId</c>; Windows zone names are mapped to IANA.
+/// Reads an iCalendar feed. All-day and cancelled events are skipped; a moved occurrence becomes its own entry and its
+/// original slot is excluded from the series. UTC or zoneless times use defaultZoneId; Windows zone names map to IANA.
 /// </summary>
 public static class IcsParser
 {
@@ -57,7 +54,7 @@ public static class IcsParser
 
         var all = calendar.Events.Where(e => e.DtStart is not null && !string.IsNullOrEmpty(e.Uid)).ToList();
 
-        // Moved occurrences first, so the series they belong to can drop the original slot.
+        // Moved occurrences first, so their series can drop the original slot.
         foreach (var e in all.Where(e => e.RecurrenceIdentifier is not null))
         {
             if (!e.DtStart!.HasTime) { allDay++; continue; }
@@ -122,7 +119,6 @@ public static class IcsParser
     private static bool IsCancelled(CalendarEvent e) =>
         string.Equals(e.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The instant a calendar date-time stands for, and the zone to present it in.</summary>
     private static Instant Resolve(CalDateTime value, DateTimeZone defaultZone, out DateTimeZone zone)
     {
         var local = new LocalDateTime(value.Year, value.Month, value.Day, value.Hour, value.Minute, value.Second);

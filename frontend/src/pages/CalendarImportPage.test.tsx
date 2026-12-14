@@ -9,7 +9,7 @@ import { CalendarImportPage } from './CalendarImportPage'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(NOW)) // 08:52 on 8 December 2026, Warsaw
+  vi.setSystemTime(new Date(NOW))
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -197,7 +197,7 @@ describe('Import: syncing and unlinking', () => {
 
     const sheet = screen.getByRole('dialog', { name: 'Unlink “School”?' })
     expect(within(sheet).getByText(/what should happen to the 12 events/i)).toBeInTheDocument()
-    expect(sent('DELETE', '/api/calendars')).toHaveLength(0) // nothing yet
+    expect(sent('DELETE', '/api/calendars')).toHaveLength(0)
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Keep them as normal events' }))
 

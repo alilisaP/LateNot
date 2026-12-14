@@ -1,6 +1,6 @@
 namespace LateNot.Planning.Infrastructure.Otp;
 
-// Wire model of the planConnection response; only the fields PlanArriveBy.graphql selects.
+// Wire model of the planConnection response.
 internal sealed record OtpResponse(OtpData? Data, List<OtpError>? Errors);
 
 internal sealed record OtpError(string Message);
@@ -42,5 +42,4 @@ internal sealed record OtpRoute(string? ShortName);
 
 internal sealed record OtpTrip(string GtfsId);
 
-/// <summary>The leg's line as a Google-encoded polyline (precision 5).</summary>
 internal sealed record OtpGeometry(string? Points);

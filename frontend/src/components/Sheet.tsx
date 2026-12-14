@@ -4,14 +4,11 @@ import { IconButton } from './ui/IconButton'
 
 type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode }
 
-/**
- * A panel that slides up from the bottom. It is the browser's own modal dialog, so the keyboard stays inside it, Escape closes it,
- * and everything behind it is inert, without any code of ours. The content is only built while it is open, so a form starts fresh each time.
- */
+/** A bottom panel built on the native modal dialog: keyboard trapped, Escape closes, the page behind is inert. Content exists only while open. */
 export function Sheet({ open, onClose, title, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  // Closing the dialog from code makes the browser report a close event as well; that one is ours, not the user's.
+  // Closing from code also fires a close event; ignore that one.
   const closedByUs = useRef(false)
 
   useEffect(() => {
@@ -30,9 +27,9 @@ export function Sheet({ open, onClose, title, children }: Props) {
       aria-labelledby={titleId}
       onClose={() => {
         if (closedByUs.current) closedByUs.current = false
-        else onClose() // the user closed it (the Escape key): tell the parent
+        else onClose() // closed by the user (Escape)
       }}
-      // A tap on the dimmed area outside the panel lands on the dialog element itself.
+      // A tap on the dimmed area lands on the dialog itself.
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}

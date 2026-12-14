@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Brings OpenTripPlanner up to date in one go: downloads the newest Warsaw timetable, rebuilds the graph and restarts OTP.
+# Updates OpenTripPlanner: downloads the newest Warsaw timetable, rebuilds the graph and restarts OTP.
 #
-#   ./otp/refresh.sh            refresh (the map data is re-downloaded only when older than 14 days)
-#   ./otp/refresh.sh --check    only report how far the current data reaches; exit 1 if it ends within 2 days, 2 if missing
+#   ./otp/refresh.sh            refresh (map data re-downloaded only when older than 14 days)
+#   ./otp/refresh.sh --check    report how far the data reaches; exit 1 if within 2 days of the end, 2 if missing
 #   ./otp/refresh.sh --force    rebuild even if nothing changed
-#   ./otp/refresh.sh --osm      also re-download the map data now
+#   ./otp/refresh.sh --osm      also re-download the map data
 #
-# The Warsaw GTFS is regenerated daily and covers about a week ahead, so run this at least weekly (daily is fine).
+# The timetable covers about a week ahead: run this at least weekly.
 set -euo pipefail
 
-# Everything below lives in main(), and the script ends with one combined "main; exit" line: bash reads a script as it runs,
-# so a file that changes while this runs for minutes (an editor save, a git checkout) would otherwise break it half-way.
+# Everything lives in main() and the script ends with "main; exit", so editing the file while it runs cannot break it.
 main() {
 
   root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,12 +44,12 @@ main() {
 
   compose() { (cd "$root" && docker compose "$@"); }
 
-  # First and last service date in a GTFS zip (Warsaw trip ids start with their date: 2026-12-08:15:PcS:3:1919).
+  # First and last service date in a GTFS zip (trip ids start with their date).
   coverage() {
     unzip -p "$1" trips.txt | cut -d, -f1 | cut -d: -f1 | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort -u | sed -n '1p;$p' | paste -sd' ' -
   }
 
-  # Prints "first last daysLeft" for a GTFS zip; daysLeft counts from today.
+  # Prints "first last daysLeft".
   report() {
     local first last today left
     read -r first last <<< "$(coverage "$1")"
@@ -76,7 +75,7 @@ main() {
 
   docker info > /dev/null 2>&1 || die "Docker is not running."
 
-  # 1. Download. The map data changes slowly, so it is fetched only when missing, old, or asked for.
+  # 1. Download: map data only when missing, old or asked for.
   old_gtfs_sum=""
   if [ -f "$gtfs" ]; then
     old_gtfs_sum="$(cksum < "$gtfs")"
@@ -114,7 +113,7 @@ main() {
     exit 0
   fi
 
-  # 2. Rebuild. OTP is stopped to free memory; the trap starts it again however this ends.
+  # 2. Rebuild with OTP stopped to free memory; the trap restarts it.
   stopped=0
   restart_otp() {
     if [ "$stopped" = 1 ]; then

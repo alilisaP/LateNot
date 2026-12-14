@@ -157,17 +157,17 @@ describe('journey options', () => {
 
   it('puts the recommended journey first and the rest from the quickest', () => {
     const at = (leaveAt: string, arrivesAt: string, transfers = 0) => journey([walk, leg()], { leaveAt, arrivesAt, transfers })
-    const recommended = at('2026-12-08T08:40:00+01:00', '2026-12-08T09:20:00+01:00') // 40 min
-    const slow = at('2026-12-08T08:20:00+01:00', '2026-12-08T09:20:00+01:00') // 60 min
-    const quick = at('2026-12-08T08:50:00+01:00', '2026-12-08T09:20:00+01:00', 1) // 30 min
+    const recommended = at('2026-12-08T08:40:00+01:00', '2026-12-08T09:20:00+01:00')
+    const slow = at('2026-12-08T08:20:00+01:00', '2026-12-08T09:20:00+01:00')
+    const quick = at('2026-12-08T08:50:00+01:00', '2026-12-08T09:20:00+01:00', 1)
     expect(sortedOptions([recommended, slow, quick])).toEqual([recommended, quick, slow])
     expect(sortedOptions([])).toEqual([])
   })
 
   it('labels the recommended, the fastest and the one with the fewest transfers', () => {
     const at = (leaveAt: string, transfers: number) => journey([walk, leg()], { leaveAt, arrivesAt: '2026-12-08T09:20:00+01:00', transfers })
-    const direct = at('2026-12-08T08:40:00+01:00', 0) // 40 min, recommended
-    const quick = at('2026-12-08T08:50:00+01:00', 1) // 30 min
+    const direct = at('2026-12-08T08:40:00+01:00', 0)
+    const quick = at('2026-12-08T08:50:00+01:00', 1)
     expect(optionBadges([direct, quick])).toEqual([['Recommended', 'Fewest transfers'], ['Fastest']])
     expect(optionBadges([direct])).toEqual([['Recommended']])
   })

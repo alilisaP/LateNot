@@ -10,7 +10,7 @@ import { PlacesPage } from './PlacesPage'
 
 afterEach(() => vi.unstubAllGlobals())
 
-// The real map needs WebGL, which the test browser lacks: a stand-in that "picks" a fixed spot.
+// jsdom has no WebGL: a stand-in "picks" a fixed spot.
 vi.mock('../components/PlacePickerMap', () => ({
   PlacePickerMap: ({ onPick, onCancel }: { onPick: (p: { latitude: number; longitude: number }) => void; onCancel: () => void }) => (
     <div role="region" aria-label="Map to choose a place on">
@@ -60,7 +60,7 @@ describe('Places: the list', () => {
     expect(within(home).getByText('Start')).toBeInTheDocument()
 
     const uni = screen.getByRole('button', { name: /PJATK/ }).closest('li')!
-    expect(within(uni).getByText('52.2200, 21.0100')).toBeInTheDocument() // no address: the position
+    expect(within(uni).getByText('52.2200, 21.0100')).toBeInTheDocument()
     expect(within(uni).queryByText('Start')).not.toBeInTheDocument()
   })
 
@@ -83,7 +83,7 @@ describe('Places: adding one by searching', () => {
     const { sent } = setup({ extra: { 'GET /api/places/search': [school, street] } })
     const sheet = await openAdd()
     await userEvent.type(within(sheet).getByLabelText('Address or place name'), 'Twarda 18')
-    expect(sent('GET', '/api/places/search')).toHaveLength(0) // typing alone never searches
+    expect(sent('GET', '/api/places/search')).toHaveLength(0)
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Search' }))
 
@@ -122,7 +122,7 @@ describe('Places: adding one by searching', () => {
     await waitFor(() => expect(sent('POST', '/api/places')).toHaveLength(1))
     expect(sent('POST', '/api/places')[0].body).toEqual({ name: 'School', latitude: 52.2348, longitude: 20.9994, address: 'Warsaw IT School, Twarda, Warszawa' })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New place' })).not.toBeInTheDocument())
-    await waitFor(() => expect(sent('GET', '/api/places').length).toBeGreaterThan(1)) // the list refreshed
+    await waitFor(() => expect(sent('GET', '/api/places').length).toBeGreaterThan(1))
   })
 
   it('keeps a name that was typed before choosing a match', async () => {
@@ -206,7 +206,7 @@ describe('Places: adding one by pasting coordinates', () => {
 
     expect(within(sheet).getByText('52.2297, 21.0122')).toBeInTheDocument()
     expect(sent('GET', '/api/places/search')).toHaveLength(0)
-    expect(within(sheet).getByLabelText('Name')).toHaveValue('') // a position has no name: asked for, not guessed
+    expect(within(sheet).getByLabelText('Name')).toHaveValue('')
     expect(within(sheet).getByLabelText('Address (optional)')).toHaveValue('')
 
     await userEvent.type(within(sheet).getByLabelText('Name'), 'Bench by the river')
@@ -285,7 +285,7 @@ describe('Places: adding one by choosing on the map', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Choose on the map' }))
     await userEvent.click(await within(sheet).findByRole('button', { name: 'Use this spot' }))
 
-    expect(within(sheet).getByLabelText('Name')).toHaveValue('Sala 12, Nowhere St') // the exact calendar text stays the name
+    expect(within(sheet).getByLabelText('Name')).toHaveValue('Sala 12, Nowhere St')
   })
 })
 
@@ -334,7 +334,7 @@ describe('Places: changing and deleting', () => {
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Delete place' }))
     expect(within(sheet).getByRole('heading', { name: 'Delete “Home”?' })).toBeInTheDocument()
-    expect(sent('DELETE', '/api/places')).toHaveLength(0) // nothing yet
+    expect(sent('DELETE', '/api/places')).toHaveLength(0)
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Delete' }))
 
@@ -416,7 +416,7 @@ describe('Places: locations your calendars mention that were not found', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Search' }))
     await userEvent.click(await within(sheet).findByRole('button', { name: /Warsaw IT School/ }))
 
-    expect(within(sheet).getByLabelText('Name')).toHaveValue('Sala 12, Nowhere St') // not replaced by the match's own name
+    expect(within(sheet).getByLabelText('Name')).toHaveValue('Sala 12, Nowhere St')
   })
 
   it('reads the calendars that mentioned it again once it is saved, so their events appear', async () => {
@@ -436,7 +436,7 @@ describe('Places: locations your calendars mention that were not found', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(sent('POST', '/api/calendars/c1/sync')).toHaveLength(1))
-    expect(sent('POST', '/api/calendars/c2/sync')).toHaveLength(1) // both mentioned it
+    expect(sent('POST', '/api/calendars/c2/sync')).toHaveLength(1)
     expect(await screen.findByText(/The events at this place were added to your schedule/)).toBeInTheDocument()
   })
 

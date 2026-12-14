@@ -2,7 +2,7 @@ import { Bus, CalendarClock, Footprints, Train, TrainFront, TramFront } from 'lu
 import type { DayPlan } from '../api/today'
 import { planIconKind } from '../lib/plan'
 
-/** The small icon for an event: the first vehicle of its journey. */
+/** The icon of an event: its journey's first vehicle. */
 export function PlanIcon({ plan, className }: { plan: DayPlan | null; className?: string }) {
   switch (planIconKind(plan)) {
     case 'tram':

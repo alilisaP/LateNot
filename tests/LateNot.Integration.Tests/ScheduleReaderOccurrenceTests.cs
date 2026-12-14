@@ -8,7 +8,6 @@ using NodaTime;
 
 namespace LateNot.Integration.Tests;
 
-/// <summary>What other modules see: <see cref="IScheduleReader"/> speaks in occurrences.</summary>
 public class ScheduleReaderOccurrenceTests(LateNotApiFactory factory) : IClassFixture<LateNotApiFactory>
 {
     // Monday 2026-11-23 08:00 in Warsaw (CET).
@@ -78,7 +77,6 @@ public class ScheduleReaderOccurrenceTests(LateNotApiFactory factory) : IClassFi
     }
 }
 
-/// <summary>Which event the user comes from, as the planner needs to know it.</summary>
 public class PrecedingEventTests(LateNotApiFactory factory) : IClassFixture<LateNotApiFactory>
 {
     private static readonly DateTimeOffset Mon9 = new(2026, 11, 23, 8, 0, 0, TimeSpan.Zero); // 09:00 Warsaw

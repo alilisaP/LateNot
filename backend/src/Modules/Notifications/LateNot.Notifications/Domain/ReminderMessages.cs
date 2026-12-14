@@ -5,23 +5,11 @@ using NodaTime.Text;
 
 namespace LateNot.Notifications.Domain;
 
-/// <summary>
-/// Plain-text wording of reminders and schedule summaries. Every message is a headline, then one line per step:
-/// <code>
-/// Leave now: Lesson
-/// Be at School by 18:30.
-///
-/// • Walk 9 min to Stawki
-/// • Tram 33 towards Kielecka, departs 18:13
-/// • Arrive 18:27
-/// </code>
-/// Times are shown in the event's own zone.
-/// </summary>
+/// <summary>Plain-text reminder wording: a headline, then one line per step. Times are in the event's zone.</summary>
 public static class ReminderMessages
 {
     private static readonly LocalTimePattern Hhmm = LocalTimePattern.CreateWithInvariantCulture("HH:mm");
 
-    /// <param name="now">Used to say how many minutes remain in the "leaving soon" reminder.</param>
     public static string Format(ReminderStage stage, LeaveInfo info, Instant now)
     {
         var zone = ZoneOf(info.TimeZoneId);
@@ -42,7 +30,7 @@ public static class ReminderMessages
             _ => throw new ArgumentOutOfRangeException(nameof(stage)),
         };
 
-        // The nudge to get ready is deliberately short; the full route follows in the later reminders.
+        // Short on purpose; the full route follows in later reminders.
         if (stage == ReminderStage.GetReady) return headline;
 
         if (info.Chain is { } chain)
@@ -50,16 +38,13 @@ public static class ReminderMessages
 
         var message = $"{headline}\n\n{Steps(info, zone)}";
 
-        // The fallback only helps once departure is near; the evening before it would just go stale.
+        // The evening before, a fallback would just go stale.
         if (stage is ReminderStage.LeavingSoon or ReminderStage.LeaveNow && FallbackLine(info, zone) is { } fallback)
             message += $"\n\n{fallback}";
         return message;
     }
 
-    /// <summary>
-    /// The "changed plan" message. <paramref name="info"/> is the new plan (for <see cref="PlanChangeKind.CannotMakeIt"/> the soonest,
-    /// late one). Says what changed and why (which vehicle runs late), then the full new route.
-    /// </summary>
+    /// <summary>The "changed plan" message: what changed and why, then the new route.</summary>
     public static string FormatChange(PlanChange change, LeaveInfo info, Instant now)
     {
         var zone = ZoneOf(info.TimeZoneId);
@@ -110,11 +95,7 @@ public static class ReminderMessages
         return $"{string.Join('\n', lines)}\n\n{Steps(info, zone)}";
     }
 
-    /// <summary>
-    /// Service notices that mention the lines of the planned journey: one bullet per notice with the user's own vehicles
-    /// first ("Bus 127"), then the notice's title. Titles only, the full texts are pages long. More than
-    /// <paramref name="maxListed"/> are summed up.
-    /// </summary>
+    /// <summary>Service notices on the journey's lines, titles only; more than maxListed are summed up.</summary>
     public static string FormatAlerts(IReadOnlyList<LateNot.Live.Contracts.LineAlert> alerts, LeaveInfo info, int maxListed)
     {
         var zone = ZoneOf(info.TimeZoneId);
@@ -133,10 +114,7 @@ public static class ReminderMessages
         return string.Join('\n', lines);
     }
 
-    /// <summary>
-    /// The reply to a shared location: the next event planned from where the user stands. Nothing can start before now, so
-    /// "leave now" means the best option still needs you to go straight away.
-    /// </summary>
+    /// <summary>The reply to a shared location: the next event planned from where the user stands.</summary>
     public static string FormatFromLocation(EventForPlanning evt, PlanStatus status, Instant now)
     {
         var zone = ZoneOf(evt.TimeZoneId);
@@ -159,10 +137,7 @@ public static class ReminderMessages
         return $"{evt.Title}: no journey from your location gets you there in time.";
     }
 
-    /// <summary>
-    /// The /alerts reply: every service notice on the lines of the next journeys, with its full text (alerts are long; the bot
-    /// sends the result in parts). <paramref name="plans"/> only supply the vehicle names ("Bus 181") for the lines.
-    /// </summary>
+    /// <summary>The /alerts reply: every notice on the next journeys' lines, in full.</summary>
     public static string FormatAlertDetails(IReadOnlyList<LateNot.Live.Contracts.LineAlert> alerts, IReadOnlyList<LeaveInfo> plans, int maxListed)
     {
         var label = plans.SelectMany(p => p.Steps)
@@ -184,7 +159,7 @@ public static class ReminderMessages
         return string.Join("\n\n", parts);
     }
 
-    /// <summary>Alert texts come with Windows line breaks, trailing spaces and runs of blank lines.</summary>
+    /// <summary>Alert texts arrive with Windows line breaks and runs of blank lines.</summary>
     private static string Tidy(string text)
     {
         var lines = text.Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd());
@@ -192,7 +167,7 @@ public static class ReminderMessages
         return tidy.Trim();
     }
 
-    /// <summary>"Tram 17 is running 8 min late." for every ride that is at least a minute behind; null when none is.</summary>
+    /// <summary>"Tram 17 is running 8 min late." for rides at least a minute behind; null when none.</summary>
     private static string? DelayReasons(LeaveInfo info)
     {
         var late = info.Steps
@@ -202,14 +177,13 @@ public static class ReminderMessages
         return late.Count == 0 ? null : string.Join(' ', late);
     }
 
-    /// <summary>"Bus 160" or "Tram 17 → Bus 160".</summary>
     private static string Vehicles(LeaveInfo info)
     {
         var rides = info.Steps.Where(s => !s.IsWalk).Select(r => $"{VehicleName(r.Mode)} {r.Line}").ToList();
         return rides.Count == 0 ? "the walk" : string.Join(" → ", rides);
     }
 
-    /// <summary>The ranked journeys for one event (as returned by the planner, recommended first), for the /options command.</summary>
+    /// <summary>The ranked journeys for /options.</summary>
     public static string FormatOptions(IReadOnlyList<LeaveInfo> options)
     {
         if (options.Count == 0) return "No journey arrives in time.";
@@ -261,7 +235,7 @@ public static class ReminderMessages
                $"arrive {Time(fallback.ArrivesAt, zone)} ({outcome})";
     }
 
-    /// <summary>The entry for /today and /next: the event, when to leave, and the steps.</summary>
+    /// <summary>The entry for /today and /next.</summary>
     public static string FormatEventLine(EventForPlanning evt, LeaveInfo? info, string? planNote = null)
     {
         var zone = ZoneOf(evt.TimeZoneId);
@@ -305,7 +279,6 @@ public static class ReminderMessages
         _ => mode, // Tram, Bus
     };
 
-    /// <summary>"in 51 min", "in 1 h 28 min", or "now" once the time has come.</summary>
     private static string InTime(Duration remaining)
     {
         var minutes = (int)Math.Round(remaining.TotalMinutes);

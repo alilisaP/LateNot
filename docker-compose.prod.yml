@@ -1,6 +1,5 @@
-# Production additions to docker-compose.yml (the server's .env sets COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml, so a
-# plain `docker compose ...` and ./otp/refresh.sh use both). Nothing is published to the network except the web port on localhost:
-# Tailscale (`tailscale serve`) is the only way in. See deploy/README.md.
+# Production additions, layered by COMPOSE_FILE in the server's .env. Only the web port is published, on localhost;
+# Tailscale is the way in. See deploy/README.md.
 services:
   postgres:
     ports: !reset []
@@ -21,7 +20,6 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Database__MigrateOnStart: "true"
-      # Without this every SQL statement is logged at Information level.
       Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-latenot};Username=${POSTGRES_USER:-latenot};Password=${POSTGRES_PASSWORD}
       Otp__BaseUrl: http://otp:8080/

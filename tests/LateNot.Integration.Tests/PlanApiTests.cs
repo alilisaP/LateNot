@@ -168,7 +168,7 @@ public class PlanApiTests : IClassFixture<LateNotApiFactory>
         var gym = await CreatePlace(client, "Gym", lat: 52.30);
         var uni = await CreatePlace(client, "Uni");
         await client.PutAsJsonAsync("/settings", new SettingsRequest(home.Id, 5));
-        // The workout ends 08:15Z, exactly one hour (the chaining window) before the 09:15Z lecture.
+        // The workout ends 08:15Z, one hour (the chaining window) before the 09:15Z lecture.
         var gymStart = EventStart.AddMinutes(-110);
         await client.PostAsJsonAsync("/events", new AddEventRequest("Workout", gym.Id, gymStart, gymStart.AddMinutes(50), "Europe/Warsaw"));
         var evt = await CreateEvent(client, uni.Id);

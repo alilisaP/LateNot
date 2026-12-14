@@ -1,10 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from './client'
 
-/**
- * The credit the City Hall requires for its vehicle positions (its name, the download date, a link), as the server words it.
- * Empty until the server has read the feed once.
- */
+/** The credit the City Hall requires for vehicle positions; empty until the feed was read once. */
 export function useAttribution() {
   return useQuery({
     queryKey: ['live', 'attribution'],

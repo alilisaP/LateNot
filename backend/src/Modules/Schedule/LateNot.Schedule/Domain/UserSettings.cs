@@ -2,7 +2,7 @@ using LateNot.SharedKernel;
 
 namespace LateNot.Schedule.Domain;
 
-/// <summary>Per-user preferences (one row per owner). Created lazily on first save; <see cref="Defaults"/> applies until then.</summary>
+/// <summary>Per-user preferences, created on first save; Defaults apply until then.</summary>
 public class UserSettings : IOwnedByUser
 {
     public const int DefaultBufferMinutes = 5;
@@ -20,7 +20,7 @@ public class UserSettings : IOwnedByUser
     public Guid Id { get; private set; }
     public Guid OwnerId { get; private set; }
 
-    /// <summary>Where journeys start when no explicit origin is given (typically home). Cleared if that place is deleted.</summary>
+    /// <summary>Where journeys start by default; cleared if that place is deleted.</summary>
     public Guid? DefaultOriginPlaceId { get; private set; }
 
     /// <summary>Time to get out of the door, subtracted from the leave time.</summary>

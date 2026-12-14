@@ -1,21 +1,18 @@
 import { vi } from 'vitest'
 
 export type MockRequest = { method: string; path: string; query: URLSearchParams; body: unknown }
-/** A reply: a Response as is, an object as 200 JSON, or nothing for 204. */
+/** A Response as is, an object as 200 JSON, or nothing for 204. */
 type Reply = Response | object | undefined | null
 type Handler = Reply | ((req: MockRequest, params: Record<string, string>) => Reply | Promise<Reply>)
 
-/** A JSON error reply in the shape the API uses (problem details). */
+/** A problem-details JSON error. */
 export const problem = (status: number, title: string, detail?: string) =>
   new Response(JSON.stringify({ title, detail }), { status, headers: { 'Content-Type': 'application/problem+json' } })
 
-/** A reply that never arrives, for testing the "working..." state. */
+/** A reply that never arrives. */
 export const never = () => new Promise<Reply>(() => {})
 
-/**
- * Replaces fetch with a fake API. Routes are "METHOD /api/path", with ":name" for a changing part
- * ("GET /api/days/:date"). Anything not listed is a 404, except the health check, which answers OK.
- */
+/** Replaces fetch with a fake API. Routes are "METHOD /api/path" with ":name" parts; unlisted routes 404 except the health check. */
 export function mockApi(routes: Record<string, Handler>) {
   const calls: MockRequest[] = []
   const table = Object.entries(routes).map(([key, handler]) => {
@@ -47,7 +44,7 @@ export function mockApi(routes: Record<string, Handler>) {
 
   return {
     calls,
-    /** The requests made with this method to a path starting with <paramref name="prefix"/>. */
+    /** The requests with this method to a path starting with prefix. */
     sent: (method: string, prefix: string) => calls.filter((c) => c.method === method && c.path.startsWith(prefix)),
   }
 }

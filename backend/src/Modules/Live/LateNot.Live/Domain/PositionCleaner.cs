@@ -2,45 +2,42 @@ using NodaTime;
 
 namespace LateNot.Live.Domain;
 
-/// <summary>Why a reported position was not trusted.</summary>
+/// <summary>Why a position was not trusted.</summary>
 public enum RejectReason
 {
-    /// <summary>Older than <see cref="CleaningOptions.MaxAge"/> compared with the feed's own time.</summary>
+    /// <summary>Older than MaxAge compared with the feed's time.</summary>
     Stale,
 
-    /// <summary>Timestamped after the feed itself (clock skew or a corrupt record).</summary>
+    /// <summary>Timestamped after the feed itself.</summary>
     FromTheFuture,
 
-    /// <summary>Not in the Warsaw area, or the (0, 0) placeholder some trackers send when they have no fix.</summary>
+    /// <summary>Outside Warsaw, or the (0, 0) placeholder.</summary>
     OutOfBounds,
 
-    /// <summary>The same vehicle twice in one snapshot (the newer one is kept), or the same timestamp as the last accepted one.</summary>
+    /// <summary>Twice in one snapshot (newer kept), or the same timestamp as the last accepted one.</summary>
     Duplicate,
 
-    /// <summary>Older than a position already accepted for this vehicle (out-of-order delivery).</summary>
+    /// <summary>Older than an already accepted position.</summary>
     OlderThanKnown,
 
-    /// <summary>Implies moving faster than <see cref="CleaningOptions.MaxSpeedMetersPerSecond"/> since the last accepted position.</summary>
+    /// <summary>Implies a speed above the maximum.</summary>
     Jump,
 }
 
 public sealed record CleaningOptions
 {
-    /// <summary>The feed median is ~12 s and its 95th percentile ~44 s; a vehicle silent for two minutes is not "live".</summary>
+    /// <summary>Older positions are not "live".</summary>
     public Duration MaxAge { get; init; } = Duration.FromSeconds(120);
 
     public Duration MaxFutureSkew { get; init; } = Duration.FromSeconds(30);
 
-    /// <summary>~130 km/h: faster than any bus or tram in the city, so a bigger implied speed is a bad GPS fix.</summary>
+    /// <summary>About 130 km/h: faster than any bus or tram, so a bad fix.</summary>
     public double MaxSpeedMetersPerSecond { get; init; } = 36;
 
-    /// <summary>
-    /// After this many jumps in a row the new location is believed (the vehicle really was moved, or the old fix was the wrong one),
-    /// so one bad baseline can never freeze a vehicle forever.
-    /// </summary>
+    /// <summary>After this many jumps in a row the new location is believed, so one bad baseline cannot freeze a vehicle.</summary>
     public int JumpsBeforeReset { get; init; } = 3;
 
-    /// <summary>A vehicle not heard from for this long is forgotten, which bounds memory and starts it fresh when it returns.</summary>
+    /// <summary>A vehicle silent this long is forgotten, which bounds memory.</summary>
     public Duration TrackRetention { get; init; } = Duration.FromMinutes(10);
 
     public double MinLatitude { get; init; } = 51.6;
@@ -57,16 +54,15 @@ public sealed record CleaningReport(int Received, int Accepted, IReadOnlyDiction
 public sealed record CleanedPositions(Instant FeedTime, IReadOnlyList<VehiclePosition> Positions, CleaningReport Report);
 
 /// <summary>
-/// Turns each raw positions snapshot into trustworthy positions: drops stale, future, out-of-area, duplicate, out-of-order
-/// and impossible-jump records. It remembers the last accepted position per vehicle between snapshots, so it is stateful
-/// and not thread-safe: one poller owns one instance.
+/// Drops stale, future, out-of-area, duplicate, out-of-order and impossible-jump positions. Stateful and not thread-safe:
+/// one poller owns one instance.
 /// </summary>
 public sealed class PositionCleaner(CleaningOptions? options = null)
 {
     private readonly CleaningOptions _options = options ?? new CleaningOptions();
     private readonly Dictionary<string, Track> _tracks = [];
 
-    /// <summary>The last accepted position of every vehicle still being tracked.</summary>
+    /// <summary>The last accepted position per tracked vehicle.</summary>
     public IEnumerable<VehiclePosition> Latest => _tracks.Values.Select(t => t.Last);
 
     public int TrackedVehicles => _tracks.Count;
@@ -76,7 +72,7 @@ public sealed class PositionCleaner(CleaningOptions? options = null)
         var rejected = new Dictionary<RejectReason, int>();
         void Reject(RejectReason reason) => rejected[reason] = rejected.GetValueOrDefault(reason) + 1;
 
-        // Within one snapshot a vehicle may appear more than once: only the newest report counts.
+        // A vehicle may appear twice in one snapshot: only the newest counts.
         var candidates = new List<VehiclePosition>();
         foreach (var group in snapshot.Positions.GroupBy(p => p.VehicleId))
         {
@@ -128,7 +124,7 @@ public sealed class PositionCleaner(CleaningOptions? options = null)
     private bool IsJump(VehiclePosition from, VehiclePosition to)
     {
         var meters = GeoMath.DistanceMeters(from.Latitude, from.Longitude, to.Latitude, to.Longitude);
-        // Timestamps are whole seconds, so never divide by less than one.
+        // Timestamps are whole seconds: never divide by less than one.
         var seconds = Math.Max(1.0, (to.Timestamp - from.Timestamp).TotalSeconds);
         return meters / seconds > _options.MaxSpeedMetersPerSecond;
     }

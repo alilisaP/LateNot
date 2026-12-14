@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace LateNot.Schedule.Infrastructure;
 
-/// <summary>Stamps <see cref="IOwnedByUser.OwnerId"/> on every new personal entity so handlers can't forget it.</summary>
+/// <summary>Stamps OwnerId on new personal entities.</summary>
 internal sealed class OwnerStampingInterceptor(ICurrentUser currentUser) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

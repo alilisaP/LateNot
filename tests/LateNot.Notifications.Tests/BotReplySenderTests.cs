@@ -63,7 +63,6 @@ public class BotReplySenderTests
 
         await Sender().SendAsync(1, text, BotReplySender.AfterLocation(), default);
 
-        // Two paragraphs fit in one part (about 3600 characters), so four make two parts.
         Assert.Equal(2, _bot.Messages.Count);
         Assert.All(_bot.Messages, m => Assert.InRange(m.Text.Length, 1, 4096));
         Assert.StartsWith("[1]", _bot.Messages[0].Text);

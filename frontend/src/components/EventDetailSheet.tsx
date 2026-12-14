@@ -16,7 +16,7 @@ import { StatusPill } from './ui/StatusPill'
 type Props = {
   event: DayEvent | null
   onClose: () => void
-  /** Open the form. For a repeating event the scope says whether it is just this date or the whole series. */
+  /** Opens the form; for a repeating event the scope says this date or the whole series. */
   onEdit: (event: EventDto, scope: 'series' | 'occurrence', occurrence: { start: string; end: string }) => void
 }
 

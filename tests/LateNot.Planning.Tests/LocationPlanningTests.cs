@@ -7,7 +7,6 @@ using NodaTime;
 
 namespace LateNot.Planning.Tests;
 
-/// <summary>Planning from a point the user shared (their current position) instead of the default origin.</summary>
 public class LocationPlanningTests
 {
     private static readonly PlaceInfo Home = new(Guid.NewGuid(), "Home", 52.15, 21.03);

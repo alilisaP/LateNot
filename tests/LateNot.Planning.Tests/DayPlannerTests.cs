@@ -9,7 +9,7 @@ namespace LateNot.Planning.Tests;
 
 public class DayPlannerTests
 {
-    // Tuesday 2026-12-08, 08:00 in Warsaw (UTC+1 in winter).
+    // Tuesday 2026-12-08, 08:00 Warsaw (winter time).
     private static readonly Instant Now = Instant.FromUtc(2026, 12, 8, 7, 0);
     private static readonly LocalDate Today = new(2026, 12, 8);
     private static readonly TimeSpan Cet = TimeSpan.FromHours(1);
@@ -23,7 +23,7 @@ public class DayPlannerTests
     private static EventForPlanning Event(string title, Instant start, Instant? end = null, PlaceInfo? place = null) =>
         new(Guid.NewGuid(), title, start, "Europe/Warsaw", ArriveEarlyMinutes: 10, place ?? Work, end);
 
-    /// <summary>Walk 08:20-08:30, tram 17 08:30-08:55 (UTC): leave 08:15 with a 5 min buffer, arrives 08:55.</summary>
+    /// <summary>Walk 08:20-08:30, tram 17 08:30-08:55 (UTC): leave 08:15 with a 5 min buffer.</summary>
     private static Itinerary Tram(string tripId = "T17", int walkStartMinute = 20)
     {
         var walk = Utc(8, walkStartMinute);
@@ -152,7 +152,7 @@ public class DayPlannerTests
         Assert.Equal("delayed", plan.Status);
         Assert.Equal(6, plan.DelayMinutes);
         Assert.Equal(6, plan.Rides.Single().DelayMinutes);
-        Assert.Equal(new DateTimeOffset(2026, 12, 8, 9, 21, 0, Cet), plan.LeaveAt); // the user may leave 6 minutes later
+        Assert.Equal(new DateTimeOffset(2026, 12, 8, 9, 21, 0, Cet), plan.LeaveAt);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public class DayPlannerTests
 
         Assert.Equal(3, day.Events.Count);
         Assert.All(day.Events, e => Assert.Equal("unavailable", e.Plan!.Status));
-        Assert.Equal(1, world.Journeys.Calls); // not once per event, each waiting for a timeout
+        Assert.Equal(1, world.Journeys.Calls);
     }
 
     [Fact]

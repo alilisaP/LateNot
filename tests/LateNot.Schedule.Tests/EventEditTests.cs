@@ -3,20 +3,17 @@ using NodaTime;
 
 namespace LateNot.Schedule.Tests;
 
-/// <summary>Changing a whole event or series, and skipping single occurrences.</summary>
 public class EventEditTests
 {
     private static readonly DateTimeZone Warsaw = DateTimeZoneProviders.Tzdb["Europe/Warsaw"];
     private static readonly Guid Place = Guid.NewGuid();
 
-    /// <summary>Warsaw local time on a given date, as an instant.</summary>
     private static Instant At(int y, int mo, int d, int h, int m = 0) =>
         new LocalDateTime(y, mo, d, h, m).InZoneLeniently(Warsaw).ToInstant();
 
-    /// <summary>Midnight Warsaw time at the start of a date.</summary>
     private static Instant At(int y, int mo, int d) => At(y, mo, d, 0);
 
-    /// <summary>A lecture every Monday 10:00-11:30 Warsaw time, from Monday 2026-10-05 (summer time; the clocks go back on 25 October).</summary>
+    /// <summary>A lecture every Monday 10:00-11:30 Warsaw time from 2026-10-05.</summary>
     private static Event WeeklyMondays() =>
         new("Lecture", Place, At(2026, 10, 5, 10), At(2026, 10, 5, 11, 30), "Europe/Warsaw", recurrenceRule: "FREQ=WEEKLY;BYDAY=MO");
 
@@ -90,11 +87,11 @@ public class EventEditTests
     public void A_skipped_date_after_the_clocks_change_moves_to_the_new_local_time_not_the_old_utc_time()
     {
         var evt = WeeklyMondays();
-        evt.ExcludeOccurrence(At(2026, 11, 2, 10)); // winter time: 09:00 UTC
+        evt.ExcludeOccurrence(At(2026, 11, 2, 10));
 
         evt.Update("Lecture", Place, At(2026, 10, 5, 11), At(2026, 10, 5, 12, 30), "Europe/Warsaw", 0, null, evt.RecurrenceRule);
 
-        Assert.Equal([Instant.FromUtc(2026, 11, 2, 10, 0)], evt.ExcludedStarts); // 11:00 local in winter
+        Assert.Equal([Instant.FromUtc(2026, 11, 2, 10, 0)], evt.ExcludedStarts);
     }
 
     [Fact]

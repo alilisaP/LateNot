@@ -8,14 +8,13 @@ export type PlaceDto = {
   latitude: number
   longitude: number
   address: string | null
-  /** How many events happen here (only in the list). A place with events cannot be deleted. */
+  /** Events at this place (list only); a place with events cannot be deleted. */
   eventCount: number
 }
 
-/** What is sent to create or change a place. */
 export type PlaceInput = { name: string; latitude: number; longitude: number; address: string | null }
 
-/** One match for a typed address. <paramref name="name"/> is the place's own name when it has one (a school, a shop). */
+/** One match for an address; name is the place's own name, if any. */
 export type PlaceCandidate = { displayName: string; name: string | null; latitude: number; longitude: number }
 
 export const placesKey = ['places'] as const
@@ -24,7 +23,7 @@ export function usePlaces() {
   return useQuery({ queryKey: placesKey, queryFn: () => apiFetch<PlaceDto[]>('/places'), staleTime: 60_000 })
 }
 
-/** A place changes what other screens show (names in lists, start of every plan), so they all refresh. */
+/** Places show up in lists and plans, so everything refreshes. */
 function useRefreshPlaces() {
   const client = useQueryClient()
   return () =>
@@ -61,7 +60,7 @@ export function useDeletePlace() {
   })
 }
 
-/** Looks an address up. Only when asked (a button): the geocoder allows about a request a second and no search-as-you-type. */
+/** Looks an address up, only when asked: no search-as-you-type. */
 export function useSearchPlaces() {
   return useMutation({
     mutationFn: (query: string) => apiFetch<PlaceCandidate[]>(`/places/search?q=${encodeURIComponent(query)}`),

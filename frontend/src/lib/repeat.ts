@@ -1,6 +1,6 @@
 import { weekdayIndex } from './calendar'
 
-/** The repeat choices offered when adding an event. Anything else the server accepts is kept as "custom" and left alone. */
+/** The repeat choices; any other rule is kept as "custom" and left alone. */
 export type Repeat = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom'
 
 const CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
@@ -15,7 +15,7 @@ function parse(rule: string): Map<string, string> {
   }))
 }
 
-/** The iCalendar rule for a choice, evaluated on the event's first date. <paramref name="existing"/> is kept for "custom". */
+/** The iCalendar rule for a choice, from the event's first date; existing is kept for "custom". */
 export function ruleFor(repeat: Repeat, firstDate: string, existing: string | null = null): string | null {
   switch (repeat) {
     case 'none':
@@ -33,7 +33,7 @@ export function ruleFor(repeat: Repeat, firstDate: string, existing: string | nu
   }
 }
 
-/** Which choice a rule is, or "custom" when it is something this app does not build itself (an interval, an end date...). */
+/** Which choice a rule is; "custom" when this app did not build it. */
 export function repeatOf(rule: string | null): Repeat {
   if (!rule) return 'none'
   const p = parse(rule)
@@ -51,7 +51,6 @@ export function repeatOf(rule: string | null): Repeat {
   return 'custom'
 }
 
-/** "Every week on Mondays" */
 export function repeatLabel(rule: string | null): string {
   switch (repeatOf(rule)) {
     case 'none':

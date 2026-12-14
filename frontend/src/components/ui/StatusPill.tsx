@@ -11,7 +11,7 @@ const tones: Record<StatusTone, string> = {
   neutral: 'bg-sand text-muted',
 }
 
-/** "● on time", "● +6 min", "● 2 notices": a colour and a word, never colour alone. */
+/** A colour and a word, never colour alone. */
 export function StatusPill({ tone, children, className }: { tone: StatusTone; children: ReactNode; className?: string }) {
   return (
     <span className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold', tones[tone], className)}>

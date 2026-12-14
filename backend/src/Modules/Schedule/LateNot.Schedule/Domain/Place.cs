@@ -38,7 +38,7 @@ public class Place : IOwnedByUser
             throw new ArgumentOutOfRangeException(nameof(latitude));
         if (longitude is < -180 or > 180)
             throw new ArgumentOutOfRangeException(nameof(longitude));
-        // PostGIS and NetTopologySuite use X = longitude, Y = latitude.
+        // NetTopologySuite: X = longitude, Y = latitude.
         Location = new Point(longitude, latitude) { SRID = SridWgs84 };
     }
 }

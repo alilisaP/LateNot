@@ -3,35 +3,25 @@ using NodaTime;
 namespace LateNot.Live.Domain;
 
 /// <param name="Delay">Positive = late, negative = early.</param>
-/// <param name="OffRouteMeters">How far the vehicle was from the line between the stops (a sanity measure).</param>
-/// <param name="SegmentIndex">The vehicle is between stop <c>SegmentIndex</c> and the next one.</param>
-/// <param name="Fraction">How far along that segment it is, 0 to 1.</param>
-/// <param name="NotStarted">
-/// The vehicle is waiting at the first stop for its departure time (buses lay over at the terminus, often long before). It is not early,
-/// it has not set off, so <paramref name="Delay"/> is zero: the earliest it can leave is on schedule.
-/// </param>
+/// <param name="OffRouteMeters">Distance from the line between stops.</param>
+/// <param name="NotStarted">Waiting at the first stop for its departure time; Delay is zero.</param>
 public sealed record DelayEstimate(Duration Delay, double OffRouteMeters, int SegmentIndex, double Fraction, bool NotStarted = false);
 
 public sealed record DelayOptions
 {
-    /// <summary>
-    /// A position only counts for a segment whose scheduled time is within this of the report. This is what tells the way out
-    /// from the way back on a route that passes the same place twice, and it caps the delay that can be recognised.
-    /// </summary>
+    /// <summary>Only segments scheduled within this of the report count; tells the way out from the way back.</summary>
     public Duration WindowTolerance { get; init; } = Duration.FromMinutes(20);
 
-    /// <summary>The vehicle must be this close to the stop-to-stop line; the stops are only a rough sketch of the real shape.</summary>
+    /// <summary>Maximum distance from the stop-to-stop line.</summary>
     public double MaxOffRouteMeters { get; init; } = 150;
 
-    /// <summary>Within this of the first stop, before its departure time, a vehicle is waiting to start rather than running early.</summary>
+    /// <summary>Within this of the first stop before departure time, a vehicle is waiting, not early.</summary>
     public double AtOriginMeters { get; init; } = 75;
 }
 
 /// <summary>
-/// How late is a vehicle? The feed has positions but no delays, so we work it out: find where the vehicle is along its trip's
-/// stops (the nearest stop-to-stop segment that is plausible for the time of the report), read off when the timetable
-/// has a vehicle there, and compare with the report time. The result is rough (the straight line between stops, a constant
-/// speed along it, no dwell time) and good to a minute or so, which is the scale re-planning cares about.
+/// Delay from positions: finds where the vehicle is along its trip's stop-to-stop line, reads off when the timetable has a
+/// vehicle there and compares with the report time. Good to about a minute (straight lines, constant speed, no dwell).
 /// </summary>
 public static class DelayEstimator
 {
@@ -43,7 +33,7 @@ public static class DelayEstimator
         options ??= new DelayOptions();
         if (trip.StopCount < 2) return null;
 
-        // Metres per degree; longitude shrinks with latitude. Good enough over a few kilometres.
+        // Metres per degree; longitude shrinks with latitude.
         const double metersPerDegree = 111_195;
         var metersPerLon = metersPerDegree * Math.Cos(latitude * Math.PI / 180);
 
@@ -74,7 +64,7 @@ public static class DelayEstimator
                 var delay = Duration.FromSeconds(Math.Round((at - scheduledHere).TotalSeconds));
                 var candidate = new DelayEstimate(delay, distance, i, f);
 
-                // Prefer the closest segment; among practically equal ones (a stop shared by two segments) the one that fits the time best.
+                // Prefer the closest segment; among near-equal ones, the better fit in time.
                 if (best is null
                     || distance < best.Value.Distance - 1
                     || (Math.Abs(distance - best.Value.Distance) <= 1 && Math.Abs(delay.TotalSeconds) < Math.Abs(best.Value.Estimate.Delay.TotalSeconds)))

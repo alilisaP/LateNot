@@ -9,10 +9,7 @@ import { Button } from './ui/Button'
 import { TextField } from './ui/Field'
 import { StatusPill } from './ui/StatusPill'
 
-/**
- * Adding a place, or changing one. A new place can be opened with a name already in it: for a location a calendar mentions that was
- * not found, the exact text, so the next sync recognises it by name.
- */
+/** Adds or changes a place; a new one can start with a name, e.g. a location text from a calendar, so the next sync matches it. */
 export type PlaceMode = { kind: 'create'; query?: string; name?: string } | { kind: 'edit'; place: PlaceDto }
 
 type Props = { mode: PlaceMode | null; onClose: () => void; onSaved?: (place: PlaceDto, mode: PlaceMode) => void }
@@ -31,7 +28,7 @@ function PlaceSheetContent({ mode, onClose, onSaved }: { mode: PlaceMode; onClos
   return <PlaceForm mode={mode} onDone={onClose} onSaved={onSaved} onDelete={() => setView('delete')} />
 }
 
-/** The first part of what was typed ("Kolska 9B, Warszawa" becomes "Kolska 9B"): a start for the place's name. */
+/** The first part of an address ("Kolska 9B, Warszawa" becomes "Kolska 9B"), as a name suggestion. */
 function nameFrom(query: string): string {
   return query.split(',')[0].trim()
 }
@@ -59,7 +56,7 @@ function PlaceForm({ mode, onDone, onSaved, onDelete }: { mode: PlaceMode; onDon
     setLocation({ latitude: candidate.latitude, longitude: candidate.longitude })
     setSearching(false)
     setOnMap(false)
-    // Fill in the blanks only: what the user already typed (or what a calendar named) is kept.
+    // Fill in blanks only: keep what the user typed or a calendar named.
     setName((current) => current || candidate.name || nameFrom(query))
     if (!candidate.displayName.startsWith('Coordinates')) setAddress((current) => current || candidate.displayName)
   }
@@ -101,7 +98,7 @@ function PlaceForm({ mode, onDone, onSaved, onDelete }: { mode: PlaceMode; onDon
         </p>
       )}
 
-      {/* While choosing on the map, the map is the whole job: the other fields come back with the chosen spot. */}
+      {/* While choosing on the map, the other fields wait for the chosen spot. */}
       {!(searching && onMap) && (
         <>
         <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="off" maxLength={220} />

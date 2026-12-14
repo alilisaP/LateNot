@@ -5,12 +5,11 @@ type Props = {
   month: string
   selected: string
   today: string
-  /** Events per date, for the dots. */
   marks: Map<string, number>
   onSelect: (date: string) => void
 }
 
-/** A month as a grid of days, Monday first. Each day says how many events it has, in dots and in words. */
+/** A month as a grid of days, Monday first; each day shows its event count in dots and words. */
 export function MonthGrid({ month, selected, today, marks, onSelect }: Props) {
   return (
     <div>

@@ -3,10 +3,7 @@ using NodaTime;
 
 namespace LateNot.Notifications.Domain;
 
-/// <summary>
-/// A service alert the user was told about. Alerts stay in the feed for days or weeks, so each one is announced once
-/// (per user), and again only when its text changes (<see cref="Fingerprint"/>).
-/// </summary>
+/// <summary>A service alert the user was told about; announced once, again only when its text changes.</summary>
 public class AlertNotice : IOwnedByUser
 {
     private AlertNotice() { }
@@ -25,16 +22,14 @@ public class AlertNotice : IOwnedByUser
     public Guid OwnerId { get; private set; }
     public string AlertId { get; private set; } = null!;
 
-    /// <summary>A short hash of the alert's text when it was announced.</summary>
     public string Fingerprint { get; private set; } = null!;
 
     public Instant NotifiedAt { get; private set; }
 
-    /// <summary>The occurrence whose plan made the alert relevant (for tracing; it does not scope the notice).</summary>
+    /// <summary>The occurrence whose plan made the alert relevant (tracing only).</summary>
     public Guid EventId { get; private set; }
     public Instant OccurrenceStart { get; private set; }
 
-    /// <summary>The alert was edited and announced again.</summary>
     public void Renotified(string fingerprint, Instant notifiedAt, Guid eventId, Instant occurrenceStart)
     {
         Fingerprint = fingerprint;

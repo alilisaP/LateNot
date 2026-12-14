@@ -2,17 +2,13 @@ using System.Text;
 
 namespace LateNot.Notifications.Domain;
 
-/// <summary>Telegram refuses messages over 4096 characters. Alert texts easily run longer, so long replies are sent in parts.</summary>
+/// <summary>Splits long replies to fit Telegram's 4096-character limit.</summary>
 public static class TelegramText
 {
-    /// <summary>A little under Telegram's limit, to stay clear of how it counts characters.</summary>
+    /// <summary>Slightly under the limit, as a margin for how Telegram counts.</summary>
     public const int SafeLimit = 4000;
 
-    /// <summary>
-    /// Splits <paramref name="text"/> into parts of at most <paramref name="limit"/> characters, preferring to break between
-    /// paragraphs, then between lines, then between words, and only then in the middle of a word. Nothing is lost except the
-    /// whitespace at the breaks, and no part is empty.
-    /// </summary>
+    /// <summary>Splits at paragraphs, then lines, then words, and only then mid-word. Drops only the whitespace at the breaks.</summary>
     public static IReadOnlyList<string> Split(string text, int limit = SafeLimit)
     {
         if (limit < 1) throw new ArgumentOutOfRangeException(nameof(limit));
@@ -40,7 +36,7 @@ public static class TelegramText
             if (string.IsNullOrWhiteSpace(paragraph)) continue;
             if (paragraph.Length <= limit) { Add(paragraph, "\n\n"); continue; }
 
-            // A paragraph that is too long on its own: start it on a fresh part and cut it by lines.
+            // Too long on its own: start a fresh part and cut by lines.
             Flush();
             foreach (var line in paragraph.Split('\n'))
             {
@@ -57,7 +53,7 @@ public static class TelegramText
         return parts;
     }
 
-    /// <summary>Cuts one very long line at the last space within the limit when there is one, else exactly at the limit.</summary>
+    /// <summary>Cuts a very long line at the last space within the limit, else at the limit.</summary>
     private static IEnumerable<string> CutLongLine(string line, int limit)
     {
         var rest = line;

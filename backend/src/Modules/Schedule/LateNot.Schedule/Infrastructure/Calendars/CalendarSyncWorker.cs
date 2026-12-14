@@ -8,11 +8,7 @@ using NodaTime;
 
 namespace LateNot.Schedule.Infrastructure.Calendars;
 
-/// <summary>
-/// Keeps linked calendars up to date. Single-user, like the reminder worker: each tick runs as the one configured user.
-/// A calendar is due every <see cref="CalendarSyncOptions.IntervalMinutes"/>, or after a minute while it still has
-/// locations waiting to be looked up.
-/// </summary>
+/// <summary>Syncs linked calendars as the one configured user: every IntervalMinutes, or after a minute while lookups are pending.</summary>
 internal sealed class CalendarSyncWorker(
     IServiceScopeFactory scopes, IClock clock, IOptions<CalendarSyncOptions> options, ILogger<CalendarSyncWorker> logger)
     : BackgroundService
@@ -57,7 +53,6 @@ internal sealed class CalendarSyncWorker(
             }
             catch (Exception e) when (e is CalendarFetchException or InvalidCalendarException)
             {
-                // Already recorded on the source and logged by the service.
             }
         }
     }

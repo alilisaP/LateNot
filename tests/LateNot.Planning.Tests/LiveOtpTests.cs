@@ -5,7 +5,7 @@ using NodaTime;
 
 namespace LateNot.Planning.Tests;
 
-/// <summary>Runs only when OTP_URL is set, e.g. <c>OTP_URL=http://localhost:8080/ dotnet test --filter LiveOtp</c>.</summary>
+/// <summary>Runs only when OTP_URL is set.</summary>
 public sealed class LiveOtpFactAttribute : FactAttribute
 {
     public LiveOtpFactAttribute()

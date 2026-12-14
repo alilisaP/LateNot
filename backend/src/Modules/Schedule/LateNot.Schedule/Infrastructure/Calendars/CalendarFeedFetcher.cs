@@ -4,16 +4,13 @@ namespace LateNot.Schedule.Infrastructure.Calendars;
 
 public interface ICalendarFetcher
 {
-    /// <summary>Downloads the feed. Throws <see cref="CalendarFetchException"/>, whose message never contains the address.</summary>
+    /// <summary>Downloads the feed; errors never contain the address.</summary>
     Task<string> FetchAsync(Uri url, CancellationToken ct = default);
 }
 
 public sealed class CalendarFetchException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>
-/// Fetches a feed with a size limit. The address is a secret, so errors are reported without it and the HTTP client's
-/// own request logging is switched off at registration.
-/// </summary>
+/// <summary>Fetches a feed with a size limit. Errors omit the address, which is a secret.</summary>
 internal sealed class CalendarFeedFetcher(HttpClient http) : ICalendarFetcher
 {
     public const long MaxBytes = 10 * 1024 * 1024;
@@ -41,7 +38,7 @@ internal sealed class CalendarFeedFetcher(HttpClient http) : ICalendarFetcher
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            // Not e.Message: some HTTP errors echo the request address.
+            // Not e.Message: some HTTP errors echo the address.
             throw new CalendarFetchException("The calendar server could not be reached.", e.GetType() == typeof(HttpRequestException) ? null : e);
         }
     }

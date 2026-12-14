@@ -8,7 +8,7 @@ namespace LateNot.Integration.Tests;
 
 public class RecurringEventsApiTests(LateNotApiFactory factory) : IClassFixture<LateNotApiFactory>
 {
-    // Monday 2026-10-19 08:00 in Warsaw (CEST, UTC+2); the clocks go back on Sunday 2026-10-25.
+    // Monday 2026-10-19 08:00 Warsaw (CEST); the clocks go back on 2026-10-25.
     private static readonly DateTimeOffset FirstMonday = new(2026, 10, 19, 6, 0, 0, TimeSpan.Zero);
 
     [Fact]
